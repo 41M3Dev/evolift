@@ -1,0 +1,39 @@
+# Développement : `docker compose up -d db` démarre uniquement PostgreSQL.
+# Production   : `docker compose --profile prod up -d --build` démarre la base + l'application.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-korvyxa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-korvyxa}
+      POSTGRES_DB: ${POSTGRES_DB:-korvyxa}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - korvyxa_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-korvyxa} -d ${POSTGRES_DB:-korvyxa}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    profiles: ["prod"]
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgres://${POSTGRES_USER:-korvyxa}:${POSTGRES_PASSWORD:-korvyxa}@db:5432/${POSTGRES_DB:-korvyxa}
+      TRUST_PROXY: ${TRUST_PROXY:-true}
+      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-30}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+    ports:
+      - "127.0.0.1:4000:4000"
+
+volumes:
+  korvyxa_pgdata:

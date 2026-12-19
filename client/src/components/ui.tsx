@@ -1,0 +1,523 @@
+// Briques de présentation partagées par tous les écrans.
+import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { ArrowDownRight, ArrowLeft, ArrowUpRight, Minus, X } from 'lucide-react';
+import { formatClock, formatNumber, formatSigned, parseClock, parseNumber } from '../lib/format.ts';
+
+type Icon = ComponentType<{ size?: number | string; strokeWidth?: number | string; 'aria-hidden'?: boolean }>;
+
+// ---------- Structure de page ----------
+
+export function Page(props: {
+  title: string;
+  subtitle?: ReactNode;
+  actions?: ReactNode;
+  /** Route de retour ; affiche une flèche de retour. */
+  back?: string;
+  children: ReactNode;
+}) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    document.title = `${props.title} · KORVYXA`;
+  }, [props.title]);
+  return (
+    <div className="page">
+      <header className="page-header">
+        <div className="row tight grow">
+          {props.back && (
+            <button
+              type="button"
+              className="btn ghost icon back"
+              aria-label="Retour"
+              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(props.back!))}
+            >
+              <ArrowLeft size={20} aria-hidden />
+            </button>
+          )}
+          <div className="grow">
+            <h1 tabIndex={-1}>{props.title}</h1>
+            {props.subtitle && <p className="page-sub">{props.subtitle}</p>}
+          </div>
+        </div>
+        {props.actions && <div className="row tight wrap">{props.actions}</div>}
+      </header>
+      {props.children}
+    </div>
+  );
+}
+
+export function Card(props: {
+  title?: ReactNode;
+  subtitle?: ReactNode;
+  action?: ReactNode;
+  flush?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className={`card ${props.flush ? 'flush' : ''} ${props.className ?? ''}`}>
+      {(props.title || props.action) && (
+        <div className="card-head" style={props.flush ? { padding: '16px 16px 0' } : undefined}>
+          <div>
+            {props.title && <h2 className="card-title">{props.title}</h2>}
+            {props.subtitle && <p className="card-sub">{props.subtitle}</p>}
+          </div>
+          {props.action}
+        </div>
+      )}
+      {props.children}
+    </section>
+  );
+}
+
+export function Loading({ label = 'Chargement…' }: { label?: string }) {
+  return (
+    <div className="empty" role="status">
+      <span className="spinner" aria-hidden />
+      <span>{label}</span>
+    </div>
+  );
+}
+
+export function Empty(props: { icon?: Icon; title: string; children?: ReactNode; action?: ReactNode; compact?: boolean }) {
+  const IconCmp = props.icon;
+  return (
+    <div className={`empty ${props.compact ? 'compact' : ''}`}>
+      {IconCmp && <IconCmp size={props.compact ? 24 : 32} strokeWidth={1.5} aria-hidden />}
+      <strong>{props.title}</strong>
+      {props.children && <p>{props.children}</p>}
+      {props.action}
+    </div>
+  );
+}
+
+// ---------- Statistiques ----------
+
+/**
+ * Variation signée. `goodWhen` indique le sens souhaitable ; sans lui, l'écart reste
+ * neutre (une variation de poids n'est ni bonne ni mauvaise en soi).
+ */
+export function Delta(props: { value: number | null; digits?: number; unit?: string; goodWhen?: 'up' | 'down'; label?: string }) {
+  if (props.value == null) return null;
+  const { value } = props;
+  const rounded = Number(value.toFixed(props.digits ?? 1));
+  const direction = rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat';
+  const tone = direction === 'flat' || !props.goodWhen ? '' : direction === props.goodWhen ? 'good' : 'bad';
+  const IconCmp = direction === 'up' ? ArrowUpRight : direction === 'down' ? ArrowDownRight : Minus;
+  return (
+    <span className={`delta ${tone}`}>
+      <IconCmp size={14} aria-hidden />
+      {formatSigned(rounded, props.digits ?? 1)}
+      {props.unit ? ` ${props.unit}` : ''}
+      {props.label && <span className="muted" style={{ fontWeight: 400, marginLeft: 4 }}>{props.label}</span>}
+    </span>
+  );
+}
+
+export function Stat(props: {
+  label: string;
+  value: ReactNode;
+  unit?: string;
+  icon?: Icon;
+  foot?: ReactNode;
+  to?: string;
+}) {
+  const IconCmp = props.icon;
+  const body = (
+    <div className="stat">
+      <span className="stat-label">
+        {IconCmp && <IconCmp size={15} aria-hidden />}
+        {props.label}
+      </span>
+      <span className="stat-value num">
+        {props.value}
+        {props.unit && <span className="unit">{props.unit}</span>}
+      </span>
+      <span className="stat-foot">{props.foot}</span>
+    </div>
+  );
+  return props.to ? (
+    <Link to={props.to} className="card">
+      {body}
+    </Link>
+  ) : (
+    <div className="card">{body}</div>
+  );
+}
+
+export function Progress({ ratio, className = '', label }: { ratio: number; className?: string; label?: string }) {
+  const pct = Math.max(0, Math.min(1, ratio)) * 100;
+  return (
+    <div
+      className={`progress ${className}`}
+      role="progressbar"
+      aria-valuenow={Math.round(pct)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-label={label}
+    >
+      <span style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+export function Ring({ ratio, size = 64, children }: { ratio: number; size?: number; children?: ReactNode }) {
+  const stroke = 6;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const clamped = Math.max(0, Math.min(1, ratio));
+  return (
+    <div className="ring" style={{ ['--size' as string]: `${size}px` }}>
+      <svg width={size} height={size} aria-hidden>
+        <circle className="ring-track" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} />
+        <circle
+          className="ring-fill"
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - clamped)}
+        />
+      </svg>
+      <span className="ring-label">{children ?? `${Math.round(clamped * 100)}%`}</span>
+    </div>
+  );
+}
+
+// ---------- Contrôles de navigation ----------
+
+export interface Option<V extends string = string> {
+  value: V;
+  label: string;
+}
+
+export function Tabs<V extends string>(props: { tabs: Option<V>[]; value: V; onChange: (value: V) => void; label: string }) {
+  return (
+    <div className="tabs" role="tablist" aria-label={props.label}>
+      {props.tabs.map((tab) => (
+        <button
+          key={tab.value}
+          type="button"
+          role="tab"
+          className="tab"
+          aria-selected={tab.value === props.value}
+          onClick={() => props.onChange(tab.value)}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** État de l'onglet stocké dans l'URL (?onglet=…) pour que les onglets aient un lien direct et survivent à un rechargement. */
+export function useTabParam<V extends string>(tabs: Option<V>[], param = 'onglet'): [V, (value: V) => void] {
+  const [params, setParams] = useSearchParams();
+  const raw = params.get(param);
+  const value = tabs.some((t) => t.value === raw) ? (raw as V) : tabs[0]!.value;
+  const set = (next: V) => {
+    const copy = new URLSearchParams(params);
+    if (next === tabs[0]!.value) copy.delete(param);
+    else copy.set(param, next);
+    setParams(copy, { replace: true });
+  };
+  return [value, set];
+}
+
+export function Segmented<V extends string>(props: { options: Option<V>[]; value: V; onChange: (value: V) => void; label: string }) {
+  return (
+    <div className="seg" role="group" aria-label={props.label}>
+      {props.options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={option.value === props.value}
+          onClick={() => props.onChange(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Chips<V extends string>(props: { options: Option<V>[]; value: V; onChange: (value: V) => void; label: string }) {
+  return (
+    <div className="chips" role="group" aria-label={props.label}>
+      {props.options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          className="chip"
+          aria-pressed={option.value === props.value}
+          onClick={() => props.onChange(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ---------- Panneau (sheet) ----------
+
+export function Sheet(props: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children?: ReactNode;
+  footer?: ReactNode;
+  wide?: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const { open, onClose } = props;
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    // Déplacer le focus dans la boîte de dialogue, sauf si un champ à l'intérieur l'a déjà pris (autoFocus).
+    if (!ref.current?.contains(document.activeElement)) ref.current?.focus();
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflow;
+      previous?.focus?.();
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+  return createPortal(
+    <div
+      className="sheet-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={ref}
+        className={`sheet ${props.wide ? 'wide' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+      >
+        <div className="sheet-head">
+          <h2 id={titleId}>{props.title}</h2>
+          <button type="button" className="btn ghost icon sm" aria-label="Fermer" onClick={onClose}>
+            <X size={20} aria-hidden />
+          </button>
+        </div>
+        <div className="sheet-body">{props.children}</div>
+        {props.footer && <div className="sheet-foot">{props.footer}</div>}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+// ---------- Contrôles de formulaire ----------
+
+export function Field(props: {
+  label: string;
+  error?: string;
+  hint?: string;
+  required?: boolean;
+  className?: string;
+  children: (ids: { id: string; describedBy?: string; invalid: boolean }) => ReactNode;
+}) {
+  const id = useId();
+  const messageId = `${id}-msg`;
+  const hasMessage = Boolean(props.error || props.hint);
+  return (
+    <div className={`field ${props.className ?? ''}`}>
+      <label htmlFor={id}>
+        {props.label}
+        {props.required && (
+          <span className="req" aria-hidden>
+            {' '}
+            *
+          </span>
+        )}
+      </label>
+      {props.children({ id, describedBy: hasMessage ? messageId : undefined, invalid: Boolean(props.error) })}
+      {props.error ? (
+        <span id={messageId} className="field-error" role="alert">
+          {props.error}
+        </span>
+      ) : props.hint ? (
+        <span id={messageId} className="field-hint">
+          {props.hint}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Champ texte numérique. Conserve le texte brut pendant la saisie (pour que « 82, » ne soit pas réécrit sous le
+ * curseur), accepte la virgule décimale française et renvoie un nombre ou null.
+ */
+export function NumberInput(props: {
+  id?: string;
+  value: number | null;
+  onChange: (value: number | null) => void;
+  unit?: string;
+  placeholder?: string;
+  integer?: boolean;
+  className?: string;
+  invalid?: boolean;
+  describedBy?: string;
+  ariaLabel?: string;
+  autoFocus?: boolean;
+  onBlur?: () => void;
+}) {
+  const [text, setText] = useState(props.value == null ? '' : String(props.value).replace('.', ','));
+  const lastEmitted = useRef(props.value);
+
+  useEffect(() => {
+    // N'écraser le texte que si la valeur a changé de l'extérieur (pas en écho de la saisie).
+    if (props.value !== lastEmitted.current) {
+      lastEmitted.current = props.value;
+      setText(props.value == null ? '' : String(props.value).replace('.', ','));
+    }
+  }, [props.value]);
+
+  const input = (
+    <input
+      id={props.id}
+      className={props.className ?? 'input'}
+      type="text"
+      inputMode={props.integer ? 'numeric' : 'decimal'}
+      autoComplete="off"
+      enterKeyHint="done"
+      value={text}
+      placeholder={props.placeholder}
+      aria-invalid={props.invalid || undefined}
+      aria-describedby={props.describedBy}
+      aria-label={props.ariaLabel}
+      autoFocus={props.autoFocus}
+      onFocus={(event) => event.currentTarget.select()}
+      onBlur={props.onBlur}
+      onChange={(event) => {
+        const raw = event.target.value;
+        if (!/^-?\d*[.,]?\d*$/.test(raw.replace(/\s/g, ''))) return;
+        setText(raw);
+        const parsed = parseNumber(raw);
+        const next = parsed != null && props.integer ? Math.round(parsed) : parsed;
+        lastEmitted.current = next;
+        props.onChange(next);
+      }}
+    />
+  );
+  if (!props.unit) return input;
+  return (
+    <div className="input-unit">
+      {input}
+      <span className="unit" aria-hidden>
+        {props.unit}
+      </span>
+    </div>
+  );
+}
+
+/** Durée saisie en « mm:ss » ou « h:mm:ss » (un nombre seul signifie des minutes), renvoyée en secondes. */
+export function DurationInput(props: {
+  id?: string;
+  value: number | null;
+  onChange: (seconds: number | null) => void;
+  invalid?: boolean;
+  describedBy?: string;
+  className?: string;
+  placeholder?: string;
+  ariaLabel?: string;
+}) {
+  const [text, setText] = useState(props.value == null ? '' : formatClock(props.value));
+  const lastEmitted = useRef(props.value);
+  useEffect(() => {
+    if (props.value !== lastEmitted.current) {
+      lastEmitted.current = props.value;
+      setText(props.value == null ? '' : formatClock(props.value));
+    }
+  }, [props.value]);
+  return (
+    <input
+      id={props.id}
+      className={props.className ?? 'input'}
+      type="text"
+      inputMode="text"
+      autoComplete="off"
+      placeholder={props.placeholder ?? 'mm:ss'}
+      value={text}
+      aria-invalid={props.invalid || undefined}
+      aria-describedby={props.describedBy}
+      aria-label={props.ariaLabel}
+      onFocus={(event) => event.currentTarget.select()}
+      onChange={(event) => {
+        const raw = event.target.value;
+        if (!/^[\d:.,\s]*$/.test(raw)) return;
+        setText(raw);
+        const parsed = parseClock(raw);
+        lastEmitted.current = parsed;
+        props.onChange(parsed);
+      }}
+      onBlur={() => {
+        if (lastEmitted.current != null) setText(formatClock(lastEmitted.current));
+      }}
+    />
+  );
+}
+
+export function ScoreInput(props: {
+  value: number | null;
+  onChange: (value: number | null) => void;
+  label: string;
+  low: string;
+  high: string;
+}) {
+  return (
+    <div className="field">
+      <span className="field-label">{props.label}</span>
+      <div className="score" role="group" aria-label={props.label}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={props.value === n}
+            aria-label={`${n} sur 5`}
+            onClick={() => props.onChange(props.value === n ? null : n)}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+      <div className="score-scale">
+        <span>{props.low}</span>
+        <span>{props.high}</span>
+      </div>
+    </div>
+  );
+}
+
+export function KeyValue({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="kv">
+      <span>{label}</span>
+      <span>{children}</span>
+    </div>
+  );
+}
+
+export { formatNumber };
+export type { Icon };
