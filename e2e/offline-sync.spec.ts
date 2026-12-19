@@ -15,7 +15,7 @@ async function register(page: Page, email: string) {
   await page.getByLabel('Adresse e-mail').fill(email);
   await page.getByLabel(/^Mot de passe/).fill(password);
   await page.getByRole('button', { name: 'Créer mon compte' }).click();
-  await expect(page.getByRole('heading', { name: 'Bonjour Alex' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bonjour, Alex' })).toBeVisible();
 }
 
 const syncPill = (page: Page) => page.getByRole('link', { name: /État de synchronisation/ });
@@ -87,7 +87,7 @@ test('saisie hors ligne puis synchronisation au retour du réseau', async ({ pag
 
   // Les autres écrans (code chargé à la demande) s'ouvrent aussi hors ligne, avec les données déjà sur l'appareil.
   await page.getByRole('link', { name: 'Accueil' }).click();
-  await expect(page.getByRole('heading', { name: 'Bonjour Alex' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bonjour, Alex' })).toBeVisible();
   await expect(page.getByText('Séances muscu')).toBeVisible();
 
   await context.setOffline(false);
@@ -111,7 +111,7 @@ test('saisie hors ligne puis synchronisation au retour du réseau', async ({ pag
   await page2.getByLabel('Adresse e-mail').fill(email);
   await page2.getByLabel(/^Mot de passe/).fill(password);
   await page2.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(page2.getByRole('heading', { name: 'Bonjour Alex' })).toBeVisible();
+  await expect(page2.getByRole('heading', { name: 'Bonjour, Alex' })).toBeVisible();
   await page2.goto(workoutUrl.replace(/^https?:\/\/[^/]+/, ''));
   await expect(page2.getByRole('heading', { name: 'Haut du corps A' })).toBeVisible();
   await expect(page2.getByLabel('Série 2 : Reps')).toHaveValue('7');

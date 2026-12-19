@@ -4,33 +4,40 @@ import {
   Activity,
   ArrowDown,
   ArrowUp,
+  Bell,
   Dumbbell,
   Flame,
   Moon,
   Play,
+  Plus,
   Scale,
   SlidersHorizontal,
   Target,
   Timer,
   Trophy,
-  Utensils,
 } from 'lucide-react';
 import { DASHBOARD_WIDGETS, DASHBOARD_WIDGET_LABELS, type DashboardWidget, type PeriodKey } from '@korvyxa/shared';
 import { useAuth } from '../../auth/AuthContext.tsx';
+import { Avatar, QuickAddSheet } from '../../components/AppShell.tsx';
 import { BarsChart, ChartCard, SERIES_COLORS, Sparkline, TimeChart } from '../../components/charts.tsx';
 import { PeriodPicker, usePeriodState } from '../../components/PeriodPicker.tsx';
-import { Card, Delta, Empty, Loading, Progress, Sheet } from '../../components/ui.tsx';
-import { useRows, useSettings, useTraining } from '../../db/hooks.ts';
+import { Card, Delta, Empty, Loading, Progress, Sheet, Stat, StatGroup } from '../../components/ui.tsx';
+import type { LocalRow } from '../../db/db.ts';
+import { useRows, useSettings, useSync, useTraining } from '../../db/hooks.ts';
 import { changeOver, compositionSeries, series as bodySeries, type Measurement } from '../../domain/body.ts';
 import { cardioSummary, paceTrend, type CardioActivity } from '../../domain/cardio.ts';
 import { goalProgress } from '../../domain/goals.ts';
 import { dailyTotals, averages, targetRatio } from '../../domain/nutrition.ts';
 import { recoverySummary, sortLogs } from '../../domain/recovery.ts';
-import { RECORD_LABELS, RECORD_UNITS, allRecords, trainingSummary, type TrainingIndex } from '../../domain/training.ts';
-import { addDays, formatDay, formatDayLong, formatDayYear, formatRelativeDay, today } from '../../lib/dates.ts';
+import { RECORD_LABELS, RECORD_UNITS, allRecords, trainingSummary, workoutDurationMin, type TrainingIndex } from '../../domain/training.ts';
+import { addDays, formatDay, formatDayLong, formatDayYear, formatRelativeDay, monthStart, today, weekStart } from '../../lib/dates.ts';
 import { formatClock, formatDuration, formatNumber, formatPace, formatVolume } from '../../lib/format.ts';
 import { bucketFor, bucketStart, bucketsIn, previousPeriod, type Period } from '../../lib/periods.ts';
 import { useGoalSources } from '../goals/GoalsPage.tsx';
+
+type WorkoutTemplateRow = LocalRow<'workout_templates'>;
+type TemplateExerciseRow = LocalRow<'template_exercises'>;
+type ProgramRow = LocalRow<'programs'>;
 
 function Tile(props: { label: string; icon: typeof Scale; value: ReactNode; unit?: string; foot?: ReactNode; to: string; spark?: number[] }) {
   return (
@@ -64,7 +71,7 @@ function WeightWidget({ rows, period }: { rows: Measurement[]; period: Period })
       emptyText="Ajoutez une pesée pour suivre l’évolution de votre poids."
       action={
         change && (
-          <span className="stat-value num" style={{ fontSize: '1.375rem' }}>
+          <span className="stat-value num">
             {formatNumber(change.current.value, 1)}
             <span className="unit">kg</span>
           </span>
@@ -88,7 +95,7 @@ function CompositionWidget({ rows, period }: { rows: Measurement[]; period: Peri
       title="Composition corporelle"
       subtitle="Estimations (balance à impédancemétrie ou autre méthode indirecte)."
       action={
-        <Link to="/corps?onglet=evolution" className="btn ghost sm">
+        <Link to="/corps?onglet=evolution" className="btn subtle sm">
           Détail
         </Link>
       }
@@ -96,8 +103,8 @@ function CompositionWidget({ rows, period }: { rows: Measurement[]; period: Peri
       {!fat && !muscle ? (
         <Empty compact icon={Scale} title="Pas encore de mesure">Saisissez votre % de masse grasse ou musculaire lors d’une pesée.</Empty>
       ) : (
-        <div className="grid two">
-          <div className="stat">
+        <div className="stat-group">
+          <div className="stat tile">
             <span className="stat-label">Masse grasse</span>
             <span className="stat-value num">
               {fat ? formatNumber(fat.current.value, 1) : '—'}
@@ -108,7 +115,7 @@ function CompositionWidget({ rows, period }: { rows: Measurement[]; period: Peri
               {fat?.delta != null && <Delta value={fat.delta} unit="pt" goodWhen="down" />}
             </span>
           </div>
-          <div className="stat">
+          <div className="stat tile">
             <span className="stat-label">Masse musculaire</span>
             <span className="stat-value num">
               {muscle ? formatNumber(muscle.current.value, 1) : '—'}
@@ -144,7 +151,8 @@ function TrainingWidget({ index, cardio, period }: { index: TrainingIndex; cardi
   const totalMin = summary.durationMin + cardioNow.durationSec / 60;
   return (
     <>
-      <div className="grid" style={{ ['--min' as string]: '150px' }}>
+      <Card title="Musculation sur la période">
+        <StatGroup columns={3}>
         <Tile
           label="Séances muscu"
           icon={Dumbbell}
@@ -167,7 +175,8 @@ function TrainingWidget({ index, cardio, period }: { index: TrainingIndex; cardi
           to="/analyses?onglet=regularite"
           foot={summary.missingDuration > 0 ? `${summary.missingDuration} séance(s) sans durée` : 'Muscu + cardio'}
         />
-      </div>
+        </StatGroup>
+      </Card>
       {summary.workouts > 0 && (
         <ChartCard title={`Volume par ${bucket === 'day' ? 'jour' : bucket === 'week' ? 'semaine' : 'mois'}`} table={{ columns: ['Période', 'kg'], rows: data.map((d) => [d.label, d.volume]) }}>
           <BarsChart data={data} series={[{ key: 'volume', label: 'Volume', color: SERIES_COLORS[0]! }]} unit="kg" height={160} ariaLabel="Volume soulevé par période" />
@@ -184,7 +193,7 @@ function RecordsWidget({ index, period }: { index: TrainingIndex; period: Period
       title="Records personnels"
       subtitle="Battus sur la période"
       action={
-        <Link to="/entrainement?onglet=progression" className="btn ghost sm">
+        <Link to="/entrainement?onglet=progression" className="btn subtle sm">
           Tout voir
         </Link>
       }
@@ -197,7 +206,7 @@ function RecordsWidget({ index, period }: { index: TrainingIndex; period: Period
             <span>
               {r.exerciseName}
               <br />
-              <span className="small muted">
+              <span className="small secondary">
                 {RECORD_LABELS[r.type]} · {formatRelativeDay(r.date)}
               </span>
             </span>
@@ -216,7 +225,8 @@ function CardioWidget({ cardio, period }: { cardio: CardioActivity[]; period: Pe
   const before = cardioSummary(cardio, previousPeriod(period));
   const trend = paceTrend(cardio.filter((c) => c.date >= period.from && c.date <= period.to && (c.type === 'run' || c.type === 'treadmill')));
   return (
-    <div className="grid" style={{ ['--min' as string]: '150px' }}>
+    <Card title="Cardio sur la période">
+      <StatGroup columns={3}>
       <Tile
         label="Distance cardio"
         icon={Activity}
@@ -234,7 +244,8 @@ function CardioWidget({ cardio, period }: { cardio: CardioActivity[]; period: Pe
         to="/cardio?onglet=statistiques"
         foot={trend ? <Delta value={-trend.change * 100} digits={1} unit="%" goodWhen="up" label="vitesse en course" /> : 'Activités avec distance'}
       />
-    </div>
+      </StatGroup>
+    </Card>
   );
 }
 
@@ -247,7 +258,7 @@ function GoalsWidget() {
     <Card
       title="Objectifs en cours"
       action={
-        <Link to="/objectifs" className="btn ghost sm">
+        <Link to="/objectifs" className="btn subtle sm">
           Gérer
         </Link>
       }
@@ -294,7 +305,7 @@ function NutritionWidget() {
       title="Nutrition du jour"
       subtitle={week.loggedDays ? `Moyenne 7 j : ${formatNumber(week.calories, 0)} kcal · ${formatNumber(week.proteinG, 0)} g de protéines (${week.loggedDays} j renseignés)` : undefined}
       action={
-        <Link to="/nutrition?nouveau=1" className="btn ghost sm">
+        <Link to="/nutrition?nouveau=1" className="btn subtle sm">
           Ajouter
         </Link>
       }
@@ -326,7 +337,7 @@ function RecoveryWidget({ period }: { period: Period }) {
     <Card
       title="Sommeil et récupération"
       action={
-        <Link to="/recuperation?nouveau=1" className="btn ghost sm">
+        <Link to="/recuperation?nouveau=1" className="btn subtle sm">
           Noter
         </Link>
       }
@@ -334,17 +345,17 @@ function RecoveryWidget({ period }: { period: Period }) {
       {!last ? (
         <Empty compact icon={Moon} title="Aucune entrée" />
       ) : (
-        <div className="grid two">
-          <div className="stat">
+        <div className="stat-group">
+          <div className="stat tile">
             <span className="stat-label">Dernière nuit ({formatRelativeDay(last.date)})</span>
-            <span className="stat-value num" style={{ fontSize: '1.375rem' }}>
+            <span className="stat-value num">
               {last.sleepMin != null ? formatDuration(last.sleepMin * 60) : '—'}
             </span>
             <span className="stat-foot">{last.energy != null ? `Énergie ${last.energy}/5` : ''}</span>
           </div>
-          <div className="stat">
+          <div className="stat tile">
             <span className="stat-label">Moyenne période</span>
-            <span className="stat-value num" style={{ fontSize: '1.375rem' }}>
+            <span className="stat-value num">
               {summary.sleepMin != null ? formatDuration(summary.sleepMin * 60) : '—'}
             </span>
             <span className="stat-foot">{summary.scores.recovery != null ? `Récupération ${formatNumber(summary.scores.recovery, 1)}/5` : ''}</span>
@@ -353,6 +364,100 @@ function RecoveryWidget({ period }: { period: Period }) {
       )}
     </Card>
   );
+}
+
+function firstName(name: string | undefined): string {
+  return (name ?? '').trim().split(/\s+/)[0] ?? '';
+}
+
+/** Cloche : ouvre l'état de synchro ; une pastille signale un conflit, un refus ou des saisies en attente. */
+function NotificationsButton() {
+  const sync = useSync();
+  const problems = sync.conflicts.length + sync.rejected.length;
+  const pending = sync.pending > 0 || !sync.online;
+  const label = problems
+    ? `Alertes : ${problems} modification${problems > 1 ? 's' : ''} à vérifier`
+    : pending
+      ? 'Alertes : saisies en attente de synchronisation'
+      : 'Alertes : tout est synchronisé';
+  return (
+    <Link to="/donnees?onglet=sync" className="btn icon md bell" aria-label={label}>
+      <Bell size={22} aria-hidden />
+      {(problems > 0 || pending) && <span className={`bell-dot ${problems ? 'bad' : ''}`} aria-hidden />}
+    </Link>
+  );
+}
+
+/** Carte « Stats du jour » : semaine en cours, dernière séance et records du mois. */
+function TodayStats({ index }: { index: TrainingIndex }) {
+  const now = today();
+  const week = trainingSummary(index, { from: weekStart(now), to: now });
+  const volume = formatVolume(week.volume);
+  const last = index.completed[index.completed.length - 1];
+  const lastDuration = last ? workoutDurationMin(last) : null;
+  const monthRecords = allRecords(index, { from: monthStart(now), to: now });
+  return (
+    <Card title="Stats du jour" xl>
+      <StatGroup>
+        <Stat label="Séances cette semaine" icon={Dumbbell} value={week.workouts} to="/entrainement?onglet=historique" />
+        <Stat label="Volume soulevé" icon={Flame} value={volume.value} unit={volume.unit} foot="Cette semaine" to="/analyses?onglet=entrainement" />
+        <Stat
+          label="Dernière séance"
+          icon={Timer}
+          value={lastDuration != null ? formatDuration(lastDuration * 60) : '—'}
+          foot={last ? formatRelativeDay(last.date) : 'Aucune séance'}
+          to={last ? `/entrainement/seance/${last.id}` : undefined}
+        />
+        <Stat
+          label="Records du mois"
+          icon={Trophy}
+          value={monthRecords.length}
+          foot={monthRecords[0]?.exerciseName}
+          to="/entrainement?onglet=progression"
+        />
+      </StatGroup>
+    </Card>
+  );
+}
+
+/** Carte verte « Séance du jour » avec son bouton lecture rond. */
+function TodaySession(props: { eyebrow: string; title: string; detail: string; to: string; action: string }) {
+  return (
+    <section className="today-session" aria-label={props.eyebrow}>
+      <div className="grow">
+        <p className="today-session-eyebrow">{props.eyebrow}</p>
+        <h2>{props.title}</h2>
+        <p className="today-session-detail">{props.detail}</p>
+      </div>
+      <Link to={props.to} className="today-session-play" aria-label={props.action}>
+        <Play size={26} fill="currentColor" aria-hidden />
+      </Link>
+    </section>
+  );
+}
+
+/**
+ * Programme suggéré pour aujourd'hui : parmi les séances types du programme actif (ou de toutes s'il n'y en a pas),
+ * celle qui n'a pas été faite depuis le plus longtemps. Lecture seule, rien n'est enregistré.
+ */
+function nextTemplate(index: TrainingIndex, templates: WorkoutTemplateRow[], templateExercises: TemplateExerciseRow[], programs: ProgramRow[]) {
+  const active = programs.find((p) => p.isActive);
+  const pool = templates.filter((t) => (active ? t.programId === active.id : true));
+  const candidates = pool.length ? pool : templates;
+  if (!candidates.length) return null;
+  const lastDone = new Map<string, string>();
+  for (const w of index.completed) if (w.templateId) lastDone.set(w.templateId, w.date);
+  const sorted = [...candidates].sort((a, b) => {
+    const da = lastDone.get(a.id) ?? '';
+    const db = lastDone.get(b.id) ?? '';
+    return da === db ? a.position - b.position : da < db ? -1 : 1;
+  });
+  const template = sorted[0]!;
+  return {
+    template,
+    lastDate: lastDone.get(template.id) ?? null,
+    exerciseCount: templateExercises.filter((e) => e.templateId === template.id).length,
+  };
 }
 
 function CustomizeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -402,10 +507,18 @@ export default function DashboardPage() {
   const measurements = useRows('body_measurements');
   const cardio = useRows('cardio_activities');
   const period = usePeriodState(settings.dashboardPeriod);
+  const templates = useRows('workout_templates');
+  const templateExercises = useRows('template_exercises');
+  const programs = useRows('programs');
   const [customizing, setCustomizing] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
   const navigate = useNavigate();
 
   const inProgress = useMemo(() => (index ? [...index.workoutById.values()].filter((w) => w.status === 'in_progress') : []), [index]);
+  const next = useMemo(
+    () => (index && templates && templateExercises && programs ? nextTemplate(index, templates, templateExercises, programs) : null),
+    [index, templates, templateExercises, programs],
+  );
 
   if (!index || !measurements || !cardio) return <Loading />;
 
@@ -423,26 +536,51 @@ export default function DashboardPage() {
 
   return (
     <div className="page">
-      <header className="page-header">
-        <div>
-          <h1 tabIndex={-1}>Bonjour {user?.displayName}</h1>
+      <header className="home-header">
+        <Link to="/profil" aria-label="Profil">
+          <Avatar name={user?.displayName} size={48} />
+        </Link>
+        <div className="grow">
+          <h1 tabIndex={-1}>Bonjour, {firstName(user?.displayName)}</h1>
           <p className="page-sub" style={{ textTransform: 'capitalize' }}>
             {formatDayLong(today())}
           </p>
         </div>
-        <button type="button" className="btn ghost icon" aria-label="Personnaliser le tableau de bord" onClick={() => setCustomizing(true)}>
-          <SlidersHorizontal size={20} aria-hidden />
-        </button>
+        <NotificationsButton />
       </header>
 
-      {inProgress.map((w) => (
-        <Link key={w.id} to={`/entrainement/seance/${w.id}`} className="banner warn">
-          <Play size={18} aria-hidden />
-          <span>
-            Séance <strong>{w.name}</strong> en cours. Reprendre
-          </span>
-        </Link>
-      ))}
+      <TodayStats index={index} />
+
+      {inProgress[0] ? (
+        <TodaySession
+          title={inProgress[0].name}
+          eyebrow="Séance en cours"
+          detail="Reprenez là où vous en étiez."
+          to={`/entrainement/seance/${inProgress[0].id}`}
+          action="Reprendre la séance"
+        />
+      ) : next ? (
+        <TodaySession
+          title={next.template.name}
+          eyebrow="Séance du jour"
+          detail={`${next.exerciseCount} exercice${next.exerciseCount > 1 ? 's' : ''}${next.lastDate ? ` · dernière fois ${formatRelativeDay(next.lastDate).toLowerCase()}` : ' · jamais faite'}`}
+          to={`/entrainement/modele/${next.template.id}`}
+          action={`Voir la séance ${next.template.name}`}
+        />
+      ) : (
+        <TodaySession
+          title="Séance libre"
+          eyebrow="Séance du jour"
+          detail="Aucun programme : démarrez une séance vide."
+          to="/entrainement?nouveau=1"
+          action="Démarrer une séance libre"
+        />
+      )}
+
+      <button type="button" className="btn block" onClick={() => setQuickOpen(true)}>
+        <Plus size={18} aria-hidden />
+        Ajouter une saisie
+      </button>
 
       {nothingYet ? (
         <Card>
@@ -467,6 +605,12 @@ export default function DashboardPage() {
         </Card>
       ) : (
         <>
+          <div className="section-title">
+            <h2>Tendances</h2>
+            <button type="button" className="btn icon" aria-label="Personnaliser l’accueil" onClick={() => setCustomizing(true)}>
+              <SlidersHorizontal size={20} aria-hidden />
+            </button>
+          </div>
           <PeriodPicker state={period} onKeyChange={(key: PeriodKey) => void update({ dashboardPeriod: key })} />
           {settings.dashboardWidgets.length === 0 && (
             <Empty title="Tableau de bord vide" action={<button type="button" className="btn subtle" onClick={() => setCustomizing(true)}>Choisir des blocs</button>} />
@@ -478,12 +622,13 @@ export default function DashboardPage() {
               </div>
             ))}
           </div>
-          <p className="small muted" style={{ textAlign: 'center' }}>
-            <Utensils size={12} aria-hidden /> Les valeurs « estimées » (composition corporelle, calories, 1RM) sont indicatives et ne remplacent pas un avis médical.
+          <p className="small secondary" style={{ textAlign: 'center' }}>
+            Les valeurs « estimées » (composition corporelle, calories, 1RM) sont indicatives et ne remplacent pas un avis médical.
           </p>
         </>
       )}
       <CustomizeSheet open={customizing} onClose={() => setCustomizing(false)} />
+      <QuickAddSheet open={quickOpen} onClose={() => setQuickOpen(false)} />
     </div>
   );
 }
