@@ -1687,3 +1687,49 @@ button.list-item:hover {
   outline-color: var(--accent-ink);
   outline-offset: 3px;
 }
+
+/* ---- Détail de la séance ---- */
+.session-hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: min(52vh, 420px);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--photo) center / cover no-repeat, var(--surface-1);
+  color: var(--surface-3);
+}
+.session-hero-bar {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-4);
+  right: var(--space-4);
+  display: flex;
+  justify-content: space-between;
+}
+/* Sur une photo, les boutons ronds gardent un fond opaque pour rester lisibles. */
+.session-hero-bar .btn.icon {
+  background: var(--bar-bg);
+  border: 1px solid var(--bar-border);
+}
+/* La carte grise chevauche le bas de la photo. */
+.session-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: -96px var(--space-3) 0;
+  padding: var(--space-6) var(--space-5) var(--space-5);
+  box-shadow: var(--shadow);
+}
+.session-card h1 {
+  font-size: 1.75rem;
+  line-height: 1.15;
+}
+.session-card .btn.primary {
+  margin-top: var(--space-2);
+}
+.list-icon.num {
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
