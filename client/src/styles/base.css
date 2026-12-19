@@ -37,16 +37,19 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  letter-spacing: -0.015em;
   line-height: 1.2;
+  text-wrap: balance;
 }
 
 h1 {
-  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+  font-size: var(--fs-screen);
+  font-weight: 800;
+  letter-spacing: -0.025em;
 }
 h2 {
-  font-size: 1.125rem;
+  font-size: var(--fs-card-title);
 }
 h3 {
   font-size: 1rem;
@@ -100,10 +103,10 @@ button {
   top: -60px;
   z-index: 100;
   padding: 10px 14px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: var(--accent);
   color: var(--accent-ink);
-  font-weight: 600;
+  font-weight: 700;
 }
 .skip-link:focus {
   top: calc(12px + var(--safe-top));
@@ -116,7 +119,7 @@ button {
   color: var(--text-2);
 }
 .small {
-  font-size: 0.8125rem;
+  font-size: var(--fs-label);
 }
 .num {
   font-variant-numeric: tabular-nums;
@@ -167,21 +170,22 @@ button {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .grid.wide {
-  --min: 320px;
+  --min: 300px;
   gap: var(--space-4);
 }
 
 /* ---- Boutons ---- */
+/* Par défaut : pilule secondaire sur fond de sous-carte. Le vert est réservé à .primary. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: transparent;
+  min-height: var(--tap);
+  padding: 0 var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
   color: var(--text);
   font-weight: 600;
   font-size: 0.9375rem;
@@ -193,7 +197,7 @@ button {
     opacity var(--dur-fast);
 }
 .btn:hover {
-  background: var(--surface-2);
+  background: var(--surface-3);
 }
 .btn:active {
   transform: scale(0.97);
@@ -204,16 +208,26 @@ button {
   cursor: not-allowed;
   transform: none;
 }
+
+/* Bouton principal : pilule verte de 58px, texte sombre en 700. */
 .btn.primary {
+  min-height: var(--btn-primary-h);
+  padding: 0 var(--space-8);
   border-color: transparent;
   background: var(--accent);
   color: var(--accent-ink);
+  font-size: 1rem;
+  font-weight: 700;
 }
 .btn.primary:hover {
   background: var(--accent-hover);
 }
 .btn.ghost {
   border-color: transparent;
+  background: transparent;
+}
+.btn.ghost:hover {
+  background: var(--surface-2);
 }
 .btn.subtle {
   border-color: transparent;
@@ -227,21 +241,43 @@ button {
   background: var(--critical-soft);
   color: var(--critical-text);
 }
-.btn.sm {
-  min-height: 36px;
-  padding: 0 var(--space-3);
+.btn.danger:hover {
+  background: color-mix(in srgb, var(--critical) 26%, transparent);
+}
+/* Variante compacte : reste à 44px de haut pour la zone tactile. */
+.btn.sm,
+.btn.primary.sm {
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
   font-size: 0.875rem;
 }
 .btn.block {
   width: 100%;
 }
+
+/* Boutons ronds secondaires : 44 à 56px, fond #2B2B2F. */
 .btn.icon {
-  width: 44px;
+  width: var(--round-sm);
+  height: var(--round-sm);
+  min-height: 0;
   padding: 0;
   flex: none;
+  border-color: transparent;
 }
 .btn.icon.sm {
-  width: 36px;
+  width: var(--round-sm);
+  height: var(--round-sm);
+}
+.btn.icon.md {
+  width: var(--round-md);
+  height: var(--round-md);
+}
+.btn.icon.lg {
+  width: var(--round-lg);
+  height: var(--round-lg);
+}
+.btn.icon.primary {
+  padding: 0;
 }
 .btn svg {
   flex: none;
@@ -251,12 +287,12 @@ button {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
 }
 .field > label,
 .field-label {
-  font-size: 0.8125rem;
+  font-size: var(--fs-label);
   font-weight: 500;
   color: var(--text-2);
 }
@@ -264,11 +300,12 @@ button {
   color: var(--critical-text);
 }
 .field-hint {
-  font-size: 0.75rem;
+  font-size: var(--fs-small);
   color: var(--text-3);
 }
 .field-error {
-  font-size: 0.8125rem;
+  font-size: var(--fs-label);
+  font-weight: 500;
   color: var(--critical-text);
 }
 
@@ -276,14 +313,15 @@ button {
 .select,
 .textarea {
   width: 100%;
-  min-height: 46px;
-  padding: 10px 12px;
+  min-height: 52px;
+  padding: 12px 16px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sub);
   background: var(--surface-2);
   color: var(--text);
   /* 16px minimum empêche iOS de zoomer sur la page au focus. */
   font-size: 1rem;
+  font-weight: 500;
   transition:
     border-color var(--dur-fast),
     background var(--dur-fast);
@@ -291,6 +329,7 @@ button {
 .input::placeholder,
 .textarea::placeholder {
   color: var(--text-3);
+  font-weight: 400;
 }
 .input:hover,
 .select:hover,
@@ -310,17 +349,17 @@ button {
   border-color: var(--critical);
 }
 .textarea {
-  min-height: 88px;
+  min-height: 96px;
   resize: vertical;
 }
 .select {
   appearance: none;
-  padding-right: 36px;
+  padding-right: 40px;
   background-image:
-    linear-gradient(45deg, transparent 50%, var(--text-3) 50%), linear-gradient(135deg, var(--text-3) 50%, transparent 50%);
+    linear-gradient(45deg, transparent 50%, var(--text-2) 50%), linear-gradient(135deg, var(--text-2) 50%, transparent 50%);
   background-position:
-    calc(100% - 18px) 50%,
-    calc(100% - 13px) 50%;
+    calc(100% - 22px) 50%,
+    calc(100% - 17px) 50%;
   background-size:
     5px 5px,
     5px 5px;
@@ -335,15 +374,16 @@ input[type='date'].input {
   position: relative;
 }
 .input-unit .input {
-  padding-right: 48px;
+  padding-right: 52px;
 }
 .input-unit .unit {
   position: absolute;
-  right: 12px;
+  right: 16px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: 0.875rem;
+  font-weight: 500;
   pointer-events: none;
 }
 
@@ -367,8 +407,8 @@ input[type='date'].input {
 .switch input {
   appearance: none;
   flex: none;
-  width: 46px;
-  height: 28px;
+  width: 52px;
+  height: 32px;
   margin: 0;
   border-radius: var(--radius-full);
   background: var(--surface-3);
@@ -379,10 +419,10 @@ input[type='date'].input {
 .switch input::after {
   content: '';
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 22px;
-  height: 22px;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--text);
   transition: transform var(--dur) var(--ease-out);
@@ -391,7 +431,7 @@ input[type='date'].input {
   background: var(--accent);
 }
 .switch input:checked::after {
-  transform: translateX(18px);
+  transform: translateX(20px);
   background: var(--accent-ink);
 }
 
@@ -402,9 +442,9 @@ input[type='date'].input {
   gap: 6px;
 }
 .score button {
-  min-height: 44px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  min-height: 48px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
   background: var(--surface-2);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -420,7 +460,7 @@ input[type='date'].input {
 .score-scale {
   display: flex;
   justify-content: space-between;
-  font-size: 0.75rem;
+  font-size: var(--fs-small);
   color: var(--text-3);
 }
 

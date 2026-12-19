@@ -28,7 +28,7 @@ export function Page(props: {
           {props.back && (
             <button
               type="button"
-              className="btn ghost icon back"
+              className="btn icon md back"
               aria-label="Retour"
               onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(props.back!))}
             >
@@ -52,13 +52,15 @@ export function Card(props: {
   subtitle?: ReactNode;
   action?: ReactNode;
   flush?: boolean;
+  /** Grande carte (rayon 30px). */
+  xl?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <section className={`card ${props.flush ? 'flush' : ''} ${props.className ?? ''}`}>
+    <section className={`card ${props.flush ? 'flush' : ''} ${props.xl ? 'xl' : ''} ${props.className ?? ''}`}>
       {(props.title || props.action) && (
-        <div className="card-head" style={props.flush ? { padding: '16px 16px 0' } : undefined}>
+        <div className="card-head">
           <div>
             {props.title && <h2 className="card-title">{props.title}</h2>}
             {props.subtitle && <p className="card-sub">{props.subtitle}</p>}
@@ -143,6 +145,22 @@ export function Stat(props: {
     </Link>
   ) : (
     <div className="card">{body}</div>
+  );
+}
+
+/** Groupe de stats : chaque Stat devient une sous-carte #2B2B2F (label en haut, valeur dessous). */
+export function StatGroup({ children, columns = 2 }: { children: ReactNode; columns?: 2 | 3 | 'auto' }) {
+  const variant = columns === 3 ? 'three' : columns === 'auto' ? 'auto' : '';
+  return <div className={`stat-group ${variant}`}>{children}</div>;
+}
+
+/** Pastille d'info (38px) : icône facultative + texte court. */
+export function InfoChip({ icon: IconCmp, children }: { icon?: Icon; children: ReactNode }) {
+  return (
+    <span className="info-chip">
+      {IconCmp && <IconCmp size={16} aria-hidden />}
+      {children}
+    </span>
   );
 }
 
@@ -315,7 +333,7 @@ export function Sheet(props: {
       >
         <div className="sheet-head">
           <h2 id={titleId}>{props.title}</h2>
-          <button type="button" className="btn ghost icon sm" aria-label="Fermer" onClick={onClose}>
+          <button type="button" className="btn icon" aria-label="Fermer" onClick={onClose}>
             <X size={20} aria-hidden />
           </button>
         </div>

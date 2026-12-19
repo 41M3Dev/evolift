@@ -301,8 +301,8 @@ export default function RecoveryPage() {
         <PerformanceTab logs={logs} />
       )}
       <RecoverySheet open={editing !== null} onClose={() => setEditing(null)} row={editing === 'new' ? null : editing} />
-      <Card className="desktop-only">
-        <p className="small muted">Astuce : ajoutez l’entrée chaque matin depuis le bouton « + » de la barre de navigation.</p>
+      <Card>
+        <p className="small secondary">Astuce : ajoutez l’entrée chaque matin depuis le bouton « Ajouter » de l’accueil.</p>
       </Card>
     </Page>
   );

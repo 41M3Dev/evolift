@@ -1,25 +1,25 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import {
   Activity,
   ChartColumn,
+  ClipboardList,
   Database,
   Droplet,
   Dumbbell,
   House,
-  LayoutGrid,
   Moon,
-  Plus,
   Scale,
   Settings,
   Target,
   TriangleAlert,
+  UserRound,
   Utensils,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.tsx';
 import { useSync, type SyncView } from '../db/hooks.ts';
 import { ApiError } from '../sync/api.ts';
-import { RestBar } from './RestBar.tsx';
+import { RestBar, useRestTimer } from './RestBar.tsx';
 import { useToast } from './Toast.tsx';
 import { Field, Sheet, type Icon } from './ui.tsx';
 
@@ -120,12 +120,81 @@ function ReloginSheet({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
+/** Onglets de la barre flottante : icônes seules, chacune nommée pour les lecteurs d'écran. */
+const TABS: Array<{ to: string; label: string; icon: Icon; match: (path: string, search: URLSearchParams) => boolean }> = [
+  { to: '/', label: 'Accueil', icon: House, match: (path) => path === '/' },
+  {
+    to: '/entrainement',
+    label: 'Séances',
+    icon: Dumbbell,
+    match: (path, search) =>
+      path.startsWith('/entrainement') && !path.startsWith('/entrainement/modele') && search.get('onglet') !== 'programmes',
+  },
+  {
+    to: '/entrainement?onglet=programmes',
+    label: 'Plan',
+    icon: ClipboardList,
+    match: (path, search) => path.startsWith('/entrainement/modele') || (path === '/entrainement' && search.get('onglet') === 'programmes'),
+  },
+  { to: '/analyses', label: 'Stats', icon: ChartColumn, match: (path) => path.startsWith('/analyses') },
+  {
+    to: '/profil',
+    label: 'Profil',
+    icon: UserRound,
+    match: (path) => PROFILE_SECTIONS.some((item) => path.startsWith(item.to)) || path === '/profil',
+  },
+];
+
+/** Sections rangées derrière l'onglet Profil. */
+const PROFILE_SECTIONS = NAV.filter((item) => !['/', '/entrainement', '/analyses'].includes(item.to));
+
+function TabBar() {
+  const location = useLocation();
+  const search = new URLSearchParams(location.search);
+  return (
+    <nav className="tabbar" aria-label="Navigation principale">
+      {TABS.map((tab) => {
+        const active = tab.match(location.pathname, search);
+        return (
+          <Link key={tab.label} to={tab.to} aria-label={tab.label} aria-current={active ? 'page' : undefined}>
+            <tab.icon size={24} strokeWidth={active ? 2.4 : 2} aria-hidden />
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Panneau d'ajout rapide, ouvert depuis l'accueil. */
+export function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const navigate = useNavigate();
+  return (
+    <Sheet open={open} onClose={onClose} title="Ajouter">
+      <div className="quick-grid">
+        {QUICK_ACTIONS.map((action) => (
+          <button
+            key={action.to}
+            type="button"
+            className="btn subtle"
+            onClick={() => {
+              onClose();
+              navigate(action.to);
+            }}
+          >
+            <action.icon size={20} aria-hidden />
+            {action.label}
+          </button>
+        ))}
+      </div>
+    </Sheet>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
-  const [quickOpen, setQuickOpen] = useState(false);
   const [reloginOpen, setReloginOpen] = useState(false);
   const sync = useSync();
+  const rest = useRestTimer();
   const toast = useToast();
-  const navigate = useNavigate();
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   const wasOnline = useRef(sync.online);
@@ -147,55 +216,19 @@ export function AppShell({ children }: { children: ReactNode }) {
     mainRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
   }, [location.pathname]);
 
-  const go = (to: string) => {
-    setQuickOpen(false);
-    navigate(to);
-  };
-
+  // La séance en cours est un écran immersif : pas de barre de navigation, la barre de repos prend le bas.
+  const hideNav = location.pathname.startsWith('/entrainement/seance/');
   const problems = sync.conflicts.length + sync.rejected.length;
 
   return (
-    <div className="app">
+    <div className={`app ${hideNav ? 'no-nav' : ''} ${rest ? 'resting' : ''}`}>
       <a href="#contenu" className="skip-link">
         Aller au contenu
       </a>
 
-      <aside className="sidebar" aria-label="Navigation principale">
-        <Link to="/" className="brand">
-          <img src="/favicon.svg" alt="" />
-          KORVYXA
-        </Link>
-        <button type="button" className="btn primary" onClick={() => setQuickOpen(true)}>
-          <Plus size={18} aria-hidden />
-          Ajouter
-        </button>
-        {NAV.map((item) => (
-          <div key={item.to} style={{ display: 'contents' }}>
-            {item.group && <div className="side-group">{item.group}</div>}
-            <NavLink to={item.to} end={item.to === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
-              <item.icon size={18} aria-hidden />
-              {item.label}
-            </NavLink>
-          </div>
-        ))}
-        <div className="side-foot">
-          <SyncPill />
-        </div>
-      </aside>
-
       <main className="main" id="contenu" ref={mainRef}>
-        <div className="page mobile-only" style={{ marginBottom: 12, animation: 'none' }}>
-          <div className="spread">
-            <Link to="/" className="brand" style={{ fontSize: '0.9375rem' }}>
-              <img src="/favicon.svg" alt="" style={{ width: 24, height: 24, borderRadius: 7 }} />
-              KORVYXA
-            </Link>
-            <SyncPill />
-          </div>
-        </div>
-
         {(sync.state === 'auth' || problems > 0) && (
-          <div className="page" style={{ marginBottom: 12, animation: 'none' }}>
+          <div className="page" style={{ marginBottom: 12 }}>
             {sync.state === 'auth' && (
               <div className="banner warn" role="alert">
                 <TriangleAlert size={18} aria-hidden />
@@ -222,67 +255,69 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      <nav className="bottom-nav" aria-label="Navigation principale">
-        <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : '')}>
-          <House size={22} aria-hidden />
-          Accueil
-        </NavLink>
-        <NavLink to="/entrainement" className={({ isActive }) => (isActive ? 'active' : '')}>
-          <Dumbbell size={22} aria-hidden />
-          Séances
-        </NavLink>
-        <button type="button" className="nav-add" aria-label="Ajouter une entrée" onClick={() => setQuickOpen(true)}>
-          <Plus size={26} aria-hidden />
-        </button>
-        <NavLink to="/corps" className={({ isActive }) => (isActive ? 'active' : '')}>
-          <Scale size={22} aria-hidden />
-          Corps
-        </NavLink>
-        <NavLink to="/plus" className={({ isActive }) => (isActive ? 'active' : '')}>
-          <LayoutGrid size={22} aria-hidden />
-          Plus
-        </NavLink>
-      </nav>
-
-      <Sheet open={quickOpen} onClose={() => setQuickOpen(false)} title="Ajouter">
-        <div className="quick-grid">
-          {QUICK_ACTIONS.map((action) => (
-            <button key={action.to} type="button" className="btn subtle" onClick={() => go(action.to)}>
-              <action.icon size={20} aria-hidden />
-              {action.label}
-            </button>
-          ))}
-        </div>
-      </Sheet>
-
+      {!hideNav && <TabBar />}
       <ReloginSheet open={reloginOpen} onClose={() => setReloginOpen(false)} />
       <RestBar />
     </div>
   );
 }
 
-/** Écran « Plus » sur téléphone : toutes les sections qui ne tiennent pas dans la barre du bas. */
-export function MorePage() {
+/** Initiales affichées dans l'avatar (« Aimé Adjassa » → « AA »). */
+export function initials(name: string | undefined): string {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join('');
+}
+
+export function Avatar({ name, size = 48 }: { name: string | undefined; size?: number }) {
+  return (
+    <span className="avatar" style={{ ['--avatar' as string]: `${size}px` }} aria-hidden>
+      {initials(name)}
+    </span>
+  );
+}
+
+/** Onglet Profil : identité, état de synchro et accès aux sections qui ne tiennent pas dans la barre. */
+export function ProfilePage() {
+  const { user } = useAuth();
   useEffect(() => {
-    document.title = 'Plus · KORVYXA';
+    document.title = 'Profil · KORVYXA';
   }, []);
   return (
     <div className="page">
       <header className="page-header">
-        <h1 tabIndex={-1}>Plus</h1>
+        <h1 tabIndex={-1}>Profil</h1>
       </header>
-      <div className="menu-grid">
-        {NAV.filter((item) => !['/', '/entrainement', '/corps'].includes(item.to)).map((item) => (
-          <Link key={item.to} to={item.to} className="menu-tile">
-            <item.icon size={22} aria-hidden />
-            <span>
-              {item.label}
-              <br />
-              <span className="small muted">{item.hint}</span>
-            </span>
-          </Link>
-        ))}
-      </div>
+      <section className="card xl profile-card">
+        <div className="row">
+          <Avatar name={user?.displayName} size={64} />
+          <div className="grow">
+            <p className="card-title">{user?.displayName}</p>
+            <p className="card-sub">{user?.email}</p>
+          </div>
+        </div>
+        <SyncPill />
+      </section>
+      <section className="card" aria-labelledby="profil-suivi">
+        <h2 id="profil-suivi" className="card-title" style={{ marginBottom: 16 }}>
+          Suivi et compte
+        </h2>
+        <div className="menu-grid">
+          {PROFILE_SECTIONS.map((item) => (
+            <Link key={item.to} to={item.to} className="menu-tile">
+              <item.icon size={22} aria-hidden />
+              <span>
+                {item.label}
+                <br />
+                <span className="small secondary">{item.hint}</span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

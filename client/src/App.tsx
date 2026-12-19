@@ -2,7 +2,7 @@ import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { CloudOff } from 'lucide-react';
 import { useAuth } from './auth/AuthContext.tsx';
-import { AppShell, MorePage } from './components/AppShell.tsx';
+import { AppShell, ProfilePage } from './components/AppShell.tsx';
 import { Empty, Loading } from './components/ui.tsx';
 import { UpdatePrompt } from './components/UpdatePrompt.tsx';
 import { useSettings, useSync } from './db/hooks.ts';
@@ -105,7 +105,8 @@ function Screens() {
             <Route path="/analyses" element={<AnalyticsPage />} />
             <Route path="/donnees" element={<DataPage />} />
             <Route path="/reglages" element={<SettingsPage />} />
-            <Route path="/plus" element={<MorePage />} />
+            <Route path="/profil" element={<ProfilePage />} />
+            <Route path="/plus" element={<Navigate to="/profil" replace />} />
             <Route path="/connexion" element={<Navigate to="/" replace />} />
             <Route path="/inscription" element={<Navigate to="/" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
