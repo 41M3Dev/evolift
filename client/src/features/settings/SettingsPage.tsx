@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LogOut, Monitor, Moon, Plus, Sun, Trash2 } from 'lucide-react';
+import { LogOut, Plus, Trash2 } from 'lucide-react';
 import { changePasswordSchema, type UserProfile } from '@korvyxa/shared';
 import { useAuth } from '../../auth/AuthContext.tsx';
 import { EntityForm } from '../../components/EntityForm.tsx';
@@ -8,7 +8,6 @@ import { Card, DurationInput, Field, KeyValue, Page, Segmented, Sheet } from '..
 import { useSettings, useSync } from '../../db/hooks.ts';
 import { ApiError, NetworkError, api } from '../../sync/api.ts';
 import { formatDateTime, formatDayYear } from '../../lib/dates.ts';
-import { getThemeChoice, setThemeChoice, type ThemeChoice } from '../../lib/theme.ts';
 import { TargetsSheet } from '../nutrition/NutritionPage.tsx';
 
 interface SessionInfo {
@@ -202,7 +201,6 @@ function DangerZone() {
 
 function PreferencesCard() {
   const { settings, update, ready } = useSettings();
-  const [theme, setTheme] = useState<ThemeChoice>(getThemeChoice());
   const [targetsOpen, setTargetsOpen] = useState(false);
   const [label, setLabel] = useState('');
   const [unit, setUnit] = useState('cm');
@@ -225,25 +223,6 @@ function PreferencesCard() {
 
   return (
     <>
-      <Card title="Apparence">
-        <Segmented
-          label="Thème"
-          value={theme}
-          onChange={(value) => {
-            setTheme(value);
-            setThemeChoice(value);
-          }}
-          options={[
-            { value: 'dark', label: 'Sombre' },
-            { value: 'light', label: 'Clair' },
-            { value: 'system', label: 'Système' },
-          ]}
-        />
-        <p className="small muted" style={{ marginTop: 8 }}>
-          {theme === 'dark' ? <Moon size={14} aria-hidden /> : theme === 'light' ? <Sun size={14} aria-hidden /> : <Monitor size={14} aria-hidden />} Réglage propre à cet appareil.
-        </p>
-      </Card>
-
       <Card title="Entraînement">
         <div className="field">
           <span className="field-label">Temps de repos par défaut entre les séries</span>

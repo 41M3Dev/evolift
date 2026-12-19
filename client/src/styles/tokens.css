@@ -1,34 +1,42 @@
 /* Tokens de design. Les composants ne référencent que ces rôles, jamais de couleurs brutes. */
 
-/* Polices auto-hébergées (sous-ensembles latins uniquement) pour que l'app s'affiche à l'identique hors ligne. */
+/* Police auto-hébergée (sous-ensemble latin uniquement) pour que l'app s'affiche à l'identique hors ligne. */
 @font-face {
-  font-family: 'Inter Variable';
+  font-family: 'Montserrat Variable';
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Outfit Variable';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
-  src: url('@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2') format('woff2-variations');
+  src: url('@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2') format('woff2-variations');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 :root {
-  --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Outfit Variable', 'Inter Variable', system-ui, sans-serif;
+  color-scheme: dark;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-full: 999px;
+  /* ---- Typographie ---- */
+  --font-body: 'Montserrat Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-body);
 
+  --fs-label: 0.8125rem; /* 13px : labels, légendes */
+  --fs-small: 0.75rem; /* 12px : mentions, types de série */
+  --fs-body: 1rem; /* 16px */
+  --fs-card-title: 1.125rem; /* 18px : titre de carte (17–19px) */
+  --fs-stat: 1.375rem; /* 22px : valeur de stat */
+  --fs-screen: clamp(1.375rem, 1.1rem + 1.4vw, 2rem); /* 22–32px : titre d'écran */
+
+  /* ---- Rayons ---- */
+  --radius-xs: 12px; /* petits éléments internes (icônes de liste, vignettes) */
+  --radius-sub: 16px; /* sous-cartes, champs */
+  --radius-card: 24px; /* cartes */
+  --radius-xl: 30px; /* grandes cartes */
+  --radius-full: 9999px; /* boutons, pastilles, barres flottantes */
+  /* Alias historiques, conservés pour les écrans existants. */
+  --radius-sm: var(--radius-xs);
+  --radius-md: var(--radius-sub);
+  --radius-lg: var(--radius-card);
+
+  /* ---- Espacement (multiples de 4px) ---- */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -37,120 +45,93 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
+  --screen-x: 20px; /* marge latérale des écrans (16px sous 360px) */
 
+  /* ---- Tailles tactiles ---- */
+  --tap: 44px; /* minimum absolu */
+  --btn-primary-h: 58px;
+  --chip-h: 38px;
+  --round-sm: 44px;
+  --round-md: 48px;
+  --round-lg: 56px;
+
+  /* ---- Mouvement ---- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
   --dur-fast: 140ms;
   --dur: 220ms;
 
+  /* ---- Empilement ---- */
   --z-nav: 20;
   --z-bar: 30;
   --z-sheet: 50;
   --z-toast: 70;
 
-  --nav-height: 64px;
-  --sidebar-width: 248px;
-  --content-max: 1180px;
+  /* ---- Mise en page ---- */
+  --nav-height: 68px;
+  --nav-gap: 16px; /* marge autour de la barre flottante */
+  --content-max: 720px;
+  --nav-clearance: calc(var(--nav-height) + var(--nav-gap) + var(--safe-bottom));
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
+
+  /* ---- Couleurs (mode sombre uniquement) ---- */
+  --bg: #161617; /* fond de l'app */
+  --surface-1: #232326; /* carte */
+  --surface-2: #2b2b2f; /* sous-carte, champ */
+  --surface-3: #3a3a3e; /* survol, piste de progression */
+  --surface-active: #454549; /* onglet actif de la barre */
+  --bar-bg: #2b2b2e; /* barre de navigation, barre de repos */
+  --bar-border: #3a3a3e;
+  --border: #303033;
+  --border-strong: #3a3a3e;
+  --scrim: rgba(10, 10, 11, 0.72);
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+
+  --text: #f3f3f1;
+  --text-2: #a3a3a8;
+  /* Texte tertiaire : 4,7:1 sur #2B2B2F, réservé aux indications et placeholders. */
+  --text-3: #98989d;
+
+  /* Le vert est réservé aux actions principales, aux éléments terminés et à l'élément actif. */
+  --accent: #d7f75b;
+  --accent-hover: #e1fa7d;
+  --accent-ink: #141706;
+  --accent-soft: rgba(215, 247, 91, 0.14);
+  --accent-text: #d7f75b;
+  --focus: #d7f75b;
+
+  /* Couleurs d'état : toujours associées à une icône ou à un libellé, jamais décoratives. */
+  --good: #d7f75b;
+  --good-text: #d7f75b;
+  --good-soft: rgba(215, 247, 91, 0.14);
+  --warning: #f2c14e;
+  --warning-soft: rgba(242, 193, 78, 0.14);
+  --serious: #ec835a;
+  --critical: #e5534b;
+  --critical-text: #f58c86;
+  --critical-soft: rgba(229, 83, 75, 0.16);
+
+  /* Palette des graphiques à plusieurs séries : la série principale prend l'accent, les autres restent
+     atténuées mais distinctes (contraste ≥ 3:1 sur --surface-1). */
+  --series-1: #d7f75b;
+  --series-2: #8fb8f2;
+  --series-3: #e9a17a;
+  --series-4: #b9a6f0;
+  --series-5: #7fd1b9;
+  --series-6: #f0c66a;
+  --series-7: #e58fb0;
+  --series-8: #c8c8cc;
+  --series-muted: #5e5e64;
+  --chart-grid: #2e2e32;
+  --chart-axis: #3a3a3e;
 }
 
-/* ---- Thème sombre (par défaut) ---- */
-:root,
-:root[data-theme='dark'] {
-  color-scheme: dark;
-
-  --bg: #0b0c0d;
-  --surface-1: #17181b;
-  --surface-2: #1f2125;
-  --surface-3: #2a2c31;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --scrim: rgba(0, 0, 0, 0.62);
-  --shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
-
-  --text: #f2f2ef;
-  --text-2: #bdbdb6;
-  --text-3: #8f8f88;
-
-  --accent: #c8f031;
-  --accent-hover: #d6f95a;
-  --accent-ink: #151b00;
-  --accent-soft: rgba(200, 240, 49, 0.13);
-  --accent-text: #c8f031;
-  --focus: #c8f031;
-
-  /* Couleurs d'état : toujours associées à une icône ou à un libellé. */
-  --good: #0ca30c;
-  --good-text: #4cc94c;
-  --good-soft: rgba(12, 163, 12, 0.16);
-  --warning: #fab219;
-  --warning-soft: rgba(250, 178, 25, 0.14);
-  --serious: #ec835a;
-  --critical: #d03b3b;
-  --critical-text: #f28482;
-  --critical-soft: rgba(208, 59, 59, 0.16);
-
-  /* Palette catégorielle des graphiques, validée (daltonisme + contraste) sur --surface-1. */
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
-  --series-4: #c98500;
-  --series-5: #d55181;
-  --series-6: #008300;
-  --series-7: #9085e9;
-  --series-8: #e66767;
-  --series-muted: #5d5f66;
-  --chart-grid: #26282c;
-  --chart-axis: #3a3c41;
-}
-
-/* ---- Thème clair ---- */
-:root[data-theme='light'] {
-  color-scheme: light;
-
-  --bg: #f5f5f2;
-  --surface-1: #ffffff;
-  --surface-2: #f0f0ec;
-  --surface-3: #e5e5e0;
-  --border: rgba(11, 11, 11, 0.1);
-  --border-strong: rgba(11, 11, 11, 0.24);
-  --scrim: rgba(15, 15, 15, 0.45);
-  --shadow: 0 18px 48px rgba(0, 0, 0, 0.16);
-
-  --text: #0b0b0b;
-  --text-2: #4a4946;
-  --text-3: #6b6a65;
-
-  --accent: #3f6b0b;
-  --accent-hover: #345a08;
-  --accent-ink: #ffffff;
-  --accent-soft: rgba(63, 107, 11, 0.11);
-  --accent-text: #3f6b0b;
-  --focus: #3f6b0b;
-
-  --good: #0ca30c;
-  --good-text: #006300;
-  --good-soft: rgba(12, 163, 12, 0.12);
-  --warning: #fab219;
-  --warning-soft: rgba(250, 178, 25, 0.2);
-  --serious: #ec835a;
-  --critical: #d03b3b;
-  --critical-text: #b42b2b;
-  --critical-soft: rgba(208, 59, 59, 0.1);
-
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
-  --series-5: #e87ba4;
-  --series-6: #008300;
-  --series-7: #6250d6;
-  --series-8: #e34948;
-  --series-muted: #a9a8a2;
-  --chart-grid: #e6e5df;
-  --chart-axis: #c3c2b7;
+@media (max-width: 359px) {
+  :root {
+    --screen-x: 16px;
+  }
 }
