@@ -7,6 +7,7 @@ import { Empty, Loading } from './components/ui.tsx';
 import { UpdatePrompt } from './components/UpdatePrompt.tsx';
 import { useSettings, useSync } from './db/hooks.ts';
 import { LoginPage, RegisterPage } from './features/auth/AuthPages.tsx';
+import { WelcomePage } from './features/auth/WelcomePage.tsx';
 
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage.tsx'));
 const BodyPage = lazy(() => import('./features/body/BodyPage.tsx'));
@@ -79,9 +80,10 @@ function Screens() {
   if (status === 'anonymous') {
     return (
       <Routes>
+        <Route path="/" element={<WelcomePage />} />
         <Route path="/connexion" element={<LoginPage />} />
         <Route path="/inscription" element={<RegisterPage />} />
-        <Route path="*" element={<Navigate to="/connexion" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     );
   }

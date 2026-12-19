@@ -10,7 +10,7 @@ function uniqueEmail(): string {
 async function register(page: Page, email: string) {
   await page.goto('/');
   await expect(page).toHaveURL(/\/connexion$/);
-  await page.getByRole('link', { name: 'Créer un compte' }).click();
+  await page.getByRole('button', { name: 'Commencer : créer un compte' }).click();
   await page.getByLabel('Prénom ou pseudo').fill('Alex');
   await page.getByLabel('Adresse e-mail').fill(email);
   await page.getByLabel(/^Mot de passe/).fill(password);

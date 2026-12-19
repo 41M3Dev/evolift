@@ -1473,3 +1473,141 @@ button.list-item:hover {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---- Liens ---- */
+.link {
+  color: var(--accent-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* ---- Bienvenue ---- */
+.welcome {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  background: var(--bg);
+}
+/* Emplacement photo plein écran : la photo recouvre l'icône neutre quand elle existe. */
+.welcome-photo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 40vh;
+  background: var(--photo) center / cover no-repeat, var(--surface-1);
+  color: var(--surface-3);
+}
+/* Voile fonctionnel : garantit la lisibilité du texte posé sur la photo. */
+.welcome-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(22, 22, 23, 0.1) 30%, rgba(22, 22, 23, 0.85) 62%, #161617 100%);
+}
+.welcome-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 0 var(--screen-x) calc(var(--space-6) + var(--safe-bottom));
+  text-align: center;
+}
+.welcome-brand {
+  position: absolute;
+  top: calc(var(--space-6) + var(--safe-top));
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+}
+.welcome-text h1 {
+  font-size: 2rem;
+  line-height: 1.12;
+}
+.welcome-text p {
+  margin-top: var(--space-3);
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+.welcome-login {
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+.welcome-login a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-1);
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Bouton glissant : piste pilule, rond vert à faire glisser. */
+.slide-cta {
+  position: relative;
+  width: 100%;
+  height: 72px;
+  padding: 4px;
+  border: 1px solid var(--bar-border);
+  border-radius: var(--radius-full);
+  background: var(--bar-bg);
+}
+.slide-cta-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-left: 56px;
+  font-weight: 700;
+  font-size: 1.0625rem;
+  pointer-events: none;
+}
+.slide-cta-knob {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 62px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--accent-ink);
+  touch-action: none;
+  cursor: grab;
+  transition: transform var(--dur) var(--ease-out);
+}
+.slide-cta-knob:active {
+  cursor: grabbing;
+}
+
+/* ---- Connexion / inscription ---- */
+.auth {
+  align-items: start;
+}
+.auth-head h1 {
+  font-size: 2rem;
+}
+.auth-switch {
+  text-align: center;
+}
+.auth-switch .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+@media (min-height: 760px) {
+  .auth {
+    align-items: center;
+  }
+}

@@ -38,7 +38,7 @@ export default defineConfig({
       },
       workbox: {
         // Pré-cache de toute la structure de l'app : chaque écran fonctionne hors ligne après la première visite.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp,woff2}'],
         navigateFallback: '/index.html',
         // Les appels API ne sont jamais servis depuis le cache : les données vivent dans IndexedDB et sont synchronisées.
         navigateFallbackDenylist: [/^\/api\//],
