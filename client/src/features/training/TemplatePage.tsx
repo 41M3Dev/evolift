@@ -8,6 +8,7 @@ import { Card, Empty, InfoChip, Loading, Page, Sheet } from '../../components/ui
 import type { LocalRow } from '../../db/db.ts';
 import { useRow, useRows, useRowsWhere, useSettings, useTraining } from '../../db/hooks.ts';
 import { recordsOfWorkout } from '../../domain/training.ts';
+import { useIsDesktop } from '../../lib/useIsDesktop.ts';
 import { removeRow, saveMany, saveRow } from '../../db/repo.ts';
 import { formatClock, formatDuration, formatNumber } from '../../lib/format.ts';
 import { startWorkout } from './actions.ts';
@@ -34,6 +35,7 @@ export default function TemplatePage() {
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const index = useTraining();
   const { settings } = useSettings();
+  const isDesktop = useIsDesktop();
 
   useEffect(() => {
     if (template) document.title = `${template.name} · KORVYXA`;
@@ -80,48 +82,88 @@ export default function TemplatePage() {
   };
 
   return (
-    <div className="page session-detail">
-      <div className="session-hero" style={{ ['--photo' as string]: `url(${SESSION_PHOTO})` }}>
-        <Dumbbell className="session-hero-icon" size={64} strokeWidth={1.2} aria-hidden />
-        <div className="session-hero-bar">
-          <button
-            type="button"
-            className="btn icon md"
-            aria-label="Retour"
-            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/entrainement?onglet=programmes'))}
-          >
-            <ArrowLeft size={20} aria-hidden />
-          </button>
-          <span className="row tight">
-            <button type="button" className="btn icon md" aria-label="Modifier la séance type" onClick={() => setEditing(true)}>
+    <div className={`page ${isDesktop ? '' : 'session-detail'}`}>
+      {isDesktop ? (
+        /* Ordinateur : en-tête d'origine (titre, sous-titre, actions), sans grande photo. */
+        <header className="page-header">
+          <div className="row tight grow">
+            <button
+              type="button"
+              className="btn icon md"
+              aria-label="Retour"
+              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/entrainement?onglet=programmes'))}
+            >
+              <ArrowLeft size={20} aria-hidden />
+            </button>
+            <div className="grow">
+              <h1 tabIndex={-1}>{template.name}</h1>
+              <p className="page-sub">
+                {WORKOUT_CATEGORY_LABELS[template.category]}
+                {programName ? ` · ${programName}` : ''}
+              </p>
+            </div>
+          </div>
+          <div className="row tight wrap">
+            <InfoChip icon={ListOrdered}>
+              {sorted.length} exercice{sorted.length > 1 ? 's' : ''}
+            </InfoChip>
+            {estimatedSec > 0 && <InfoChip icon={Timer}>≈ {formatDuration(estimatedSec)}</InfoChip>}
+            <button type="button" className="btn icon" aria-label="Modifier la séance type" onClick={() => setEditing(true)}>
               <Pencil size={18} aria-hidden />
             </button>
-            <button type="button" className="btn icon md" aria-label="Supprimer la séance type" onClick={() => void remove()}>
+            <button type="button" className="btn icon" aria-label="Supprimer la séance type" onClick={() => void remove()}>
               <Trash2 size={18} aria-hidden />
             </button>
-          </span>
+            <button type="button" className="btn primary sm" onClick={() => void start()} disabled={sorted.length === 0}>
+              <Play size={18} fill="currentColor" aria-hidden /> Démarrer la séance
+            </button>
+          </div>
+        </header>
+      ) : (
+        <>
+        <div className="session-hero" style={{ ['--photo' as string]: `url(${SESSION_PHOTO})` }}>
+          <Dumbbell className="session-hero-icon" size={64} strokeWidth={1.2} aria-hidden />
+          <div className="session-hero-bar">
+            <button
+              type="button"
+              className="btn icon md"
+              aria-label="Retour"
+              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/entrainement?onglet=programmes'))}
+            >
+              <ArrowLeft size={20} aria-hidden />
+            </button>
+            <span className="row tight">
+              <button type="button" className="btn icon md" aria-label="Modifier la séance type" onClick={() => setEditing(true)}>
+                <Pencil size={18} aria-hidden />
+              </button>
+              <button type="button" className="btn icon md" aria-label="Supprimer la séance type" onClick={() => void remove()}>
+                <Trash2 size={18} aria-hidden />
+              </button>
+            </span>
+          </div>
         </div>
-      </div>
 
-      <section className="card xl session-card">
-        <p className="card-sub">
-          {WORKOUT_CATEGORY_LABELS[template.category]}
-          {programName ? ` · ${programName}` : ''}
-        </p>
-        <h1 tabIndex={-1}>{template.name}</h1>
-        <div className="row tight wrap">
-          <InfoChip icon={ListOrdered}>
-            {sorted.length} exercice{sorted.length > 1 ? 's' : ''}
-          </InfoChip>
-          {estimatedSec > 0 && <InfoChip icon={Timer}>≈ {formatDuration(estimatedSec)}</InfoChip>}
-          <InfoChip icon={Trophy}>
-            {records} record{records > 1 ? 's' : ''}
-          </InfoChip>
-        </div>
-        <button type="button" className="btn primary block" onClick={() => void start()} disabled={sorted.length === 0}>
-          <Play size={18} fill="currentColor" aria-hidden /> Démarrer la séance
-        </button>
-      </section>
+        <section className="card xl session-card">
+          <p className="card-sub">
+            {WORKOUT_CATEGORY_LABELS[template.category]}
+            {programName ? ` · ${programName}` : ''}
+          </p>
+          <h1 tabIndex={-1}>{template.name}</h1>
+          <div className="row tight wrap">
+            <InfoChip icon={ListOrdered}>
+              {sorted.length} exercice{sorted.length > 1 ? 's' : ''}
+            </InfoChip>
+            {estimatedSec > 0 && <InfoChip icon={Timer}>≈ {formatDuration(estimatedSec)}</InfoChip>}
+            <InfoChip icon={Trophy}>
+              {records} record{records > 1 ? 's' : ''}
+            </InfoChip>
+          </div>
+          <button type="button" className="btn primary block" onClick={() => void start()} disabled={sorted.length === 0}>
+            <Play size={18} fill="currentColor" aria-hidden /> Démarrer la séance
+          </button>
+        </section>
+        </>
+      )}
 
       {template.notes && <p className="secondary">{template.notes}</p>}
       <h2 className="section-title">Exercices</h2>

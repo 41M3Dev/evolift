@@ -35,6 +35,7 @@ import { RECORD_LABELS, RECORD_UNITS, allRecords, trainingSummary, workoutDurati
 import { addDays, formatDay, formatDayLong, formatDayYear, formatRelativeDay, monthStart, today, weekStart } from '../../lib/dates.ts';
 import { formatClock, formatDuration, formatNumber, formatPace, formatVolume } from '../../lib/format.ts';
 import { bucketFor, bucketStart, bucketsIn, previousPeriod, type Period } from '../../lib/periods.ts';
+import { useIsDesktop } from '../../lib/useIsDesktop.ts';
 import { useGoalSources } from '../goals/GoalsPage.tsx';
 
 type WorkoutTemplateRow = LocalRow<'workout_templates'>;
@@ -518,12 +519,13 @@ export default function DashboardPage() {
   const programs = useRows('programs');
   const [customizing, setCustomizing] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
+  const isDesktop = useIsDesktop();
   const navigate = useNavigate();
 
   const inProgress = useMemo(() => (index ? [...index.workoutById.values()].filter((w) => w.status === 'in_progress') : []), [index]);
   const next = useMemo(
-    () => (index && templates && templateExercises && programs ? nextTemplate(index, templates, templateExercises, programs) : null),
-    [index, templates, templateExercises, programs],
+    () => (!isDesktop && index && templates && templateExercises && programs ? nextTemplate(index, templates, templateExercises, programs) : null),
+    [isDesktop, index, templates, templateExercises, programs],
   );
 
   if (!index || !measurements || !cardio) return <Loading />;
@@ -542,52 +544,79 @@ export default function DashboardPage() {
 
   return (
     <div className="page">
-      <header className="home-header">
-        <Link to="/profil" aria-label="Profil">
-          <Avatar name={user?.displayName} size={48} />
-        </Link>
-        <div className="grow">
-          <h1 tabIndex={-1}>Bonjour, {firstName(user?.displayName)}</h1>
-          <p className="page-sub" style={{ textTransform: 'capitalize' }}>
-            {formatDayLong(today())}
-          </p>
-        </div>
-        <NotificationsButton />
-      </header>
-
-      <TodayStats index={index} />
-
-      {inProgress[0] ? (
-        <TodaySession
-          title={inProgress[0].name}
-          eyebrow="En cours"
-          live
-          detail="Reprenez là où vous en étiez."
-          to={`/entrainement/seance/${inProgress[0].id}`}
-          action="Reprendre la séance"
-        />
-      ) : next ? (
-        <TodaySession
-          title={next.template.name}
-          eyebrow="Séance du jour"
-          detail={`${next.exerciseCount} exercice${next.exerciseCount > 1 ? 's' : ''}${next.lastDate ? ` · dernière fois ${formatRelativeDay(next.lastDate).toLowerCase()}` : ' · jamais faite'}`}
-          to={`/entrainement/modele/${next.template.id}`}
-          action={`Voir la séance ${next.template.name}`}
-        />
+      {isDesktop ? (
+        <>
+          {/* Ordinateur : organisation du tableau de bord d'origine. */}
+          <header className="page-header">
+            <div>
+              <h1 tabIndex={-1}>Bonjour, {firstName(user?.displayName)}</h1>
+              <p className="page-sub" style={{ textTransform: 'capitalize' }}>
+                {formatDayLong(today())}
+              </p>
+            </div>
+            <button type="button" className="btn icon md" aria-label="Personnaliser le tableau de bord" onClick={() => setCustomizing(true)}>
+              <SlidersHorizontal size={20} aria-hidden />
+            </button>
+          </header>
+          {inProgress.map((w) => (
+            <Link key={w.id} to={`/entrainement/seance/${w.id}`} className="banner warn">
+              <Zap size={18} aria-hidden />
+              <span>
+                Séance <strong>{w.name}</strong> en cours. Reprendre
+              </span>
+            </Link>
+          ))}
+        </>
       ) : (
-        <TodaySession
-          title="Séance libre"
-          eyebrow="Séance du jour"
-          detail="Aucun programme : démarrez une séance vide."
-          to="/entrainement?nouveau=1"
-          action="Démarrer une séance libre"
-        />
-      )}
+        <>
+        <header className="home-header">
+          <Link to="/profil" aria-label="Profil">
+            <Avatar name={user?.displayName} size={48} />
+          </Link>
+          <div className="grow">
+            <h1 tabIndex={-1}>Bonjour, {firstName(user?.displayName)}</h1>
+            <p className="page-sub" style={{ textTransform: 'capitalize' }}>
+              {formatDayLong(today())}
+            </p>
+          </div>
+          <NotificationsButton />
+        </header>
 
-      <button type="button" className="btn block" onClick={() => setQuickOpen(true)}>
-        <Plus size={18} aria-hidden />
-        Ajouter une saisie
-      </button>
+        <TodayStats index={index} />
+
+        {inProgress[0] ? (
+          <TodaySession
+            title={inProgress[0].name}
+            eyebrow="En cours"
+            live
+            detail="Reprenez là où vous en étiez."
+            to={`/entrainement/seance/${inProgress[0].id}`}
+            action="Reprendre la séance"
+          />
+        ) : next ? (
+          <TodaySession
+            title={next.template.name}
+            eyebrow="Séance du jour"
+            detail={`${next.exerciseCount} exercice${next.exerciseCount > 1 ? 's' : ''}${next.lastDate ? ` · dernière fois ${formatRelativeDay(next.lastDate).toLowerCase()}` : ' · jamais faite'}`}
+            to={`/entrainement/modele/${next.template.id}`}
+            action={`Voir la séance ${next.template.name}`}
+          />
+        ) : (
+          <TodaySession
+            title="Séance libre"
+            eyebrow="Séance du jour"
+            detail="Aucun programme : démarrez une séance vide."
+            to="/entrainement?nouveau=1"
+            action="Démarrer une séance libre"
+          />
+        )}
+
+        <button type="button" className="btn block" onClick={() => setQuickOpen(true)}>
+          <Plus size={18} aria-hidden />
+          Ajouter une saisie
+        </button>
+        </>
+      )}
 
       {nothingYet ? (
         <Card>
@@ -612,12 +641,14 @@ export default function DashboardPage() {
         </Card>
       ) : (
         <>
-          <div className="section-title">
-            <h2>Tendances</h2>
-            <button type="button" className="btn icon" aria-label="Personnaliser l’accueil" onClick={() => setCustomizing(true)}>
-              <SlidersHorizontal size={20} aria-hidden />
-            </button>
-          </div>
+          {!isDesktop && (
+            <div className="section-title">
+              <h2>Tendances</h2>
+              <button type="button" className="btn icon" aria-label="Personnaliser l’accueil" onClick={() => setCustomizing(true)}>
+                <SlidersHorizontal size={20} aria-hidden />
+              </button>
+            </div>
+          )}
           <PeriodPicker state={period} onKeyChange={(key: PeriodKey) => void update({ dashboardPeriod: key })} />
           {settings.dashboardWidgets.length === 0 && (
             <Empty title="Tableau de bord vide" action={<button type="button" className="btn subtle" onClick={() => setCustomizing(true)}>Choisir des blocs</button>} />

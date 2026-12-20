@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import {
   Activity,
   ChartColumn,
@@ -9,6 +9,7 @@ import {
   Dumbbell,
   House,
   Moon,
+  Plus,
   Scale,
   Settings,
   Target,
@@ -190,8 +191,37 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () =>
   );
 }
 
+/** Barre latérale du tableau de bord ordinateur (à partir de 1024px) : reprise de la version d'origine. */
+function Sidebar({ onAdd }: { onAdd: () => void }) {
+  return (
+    <aside className="sidebar" aria-label="Navigation principale">
+      <Link to="/" className="brand">
+        <img src="/favicon.svg" alt="" />
+        KORVYXA
+      </Link>
+      <button type="button" className="btn primary" onClick={onAdd}>
+        <Plus size={18} aria-hidden />
+        Ajouter
+      </button>
+      {NAV.map((item) => (
+        <div key={item.to} style={{ display: 'contents' }}>
+          {item.group && <div className="side-group">{item.group}</div>}
+          <NavLink to={item.to} end={item.to === '/'}>
+            <item.icon size={18} aria-hidden />
+            {item.label}
+          </NavLink>
+        </div>
+      ))}
+      <div className="side-foot">
+        <SyncPill />
+      </div>
+    </aside>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const [reloginOpen, setReloginOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
   const sync = useSync();
   const rest = useRestTimer();
   const toast = useToast();
@@ -216,7 +246,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     mainRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
   }, [location.pathname]);
 
-  // La séance en cours est un écran immersif : pas de barre de navigation, la barre de repos prend le bas.
+  // Sur mobile, la séance en cours est un écran immersif : pas de barre flottante, la barre de repos prend le bas.
+  // Sur ordinateur, la barre latérale reste affichée.
   const hideNav = location.pathname.startsWith('/entrainement/seance/');
   const problems = sync.conflicts.length + sync.rejected.length;
 
@@ -225,6 +256,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <a href="#contenu" className="skip-link">
         Aller au contenu
       </a>
+
+      <Sidebar onAdd={() => setQuickOpen(true)} />
 
       <main className="main" id="contenu" ref={mainRef}>
         {(sync.state === 'auth' || problems > 0) && (
@@ -256,6 +289,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
 
       {!hideNav && <TabBar />}
+      <QuickAddSheet open={quickOpen} onClose={() => setQuickOpen(false)} />
       <ReloginSheet open={reloginOpen} onClose={() => setReloginOpen(false)} />
       <RestBar />
     </div>

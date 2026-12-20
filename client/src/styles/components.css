@@ -1966,3 +1966,107 @@ body.solid-screen::before {
   border-color: transparent;
   background: var(--green);
 }
+
+/* ================= Version ordinateur (à partir de 1024px) =================
+   Reprise du tableau de bord d'origine : barre latérale, grille de cartes, contenu centré à 1280px max. */
+.sidebar {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .app {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  }
+  .tabbar {
+    display: none;
+  }
+  .main,
+  .app.no-nav .main {
+    padding: var(--space-8) var(--space-10) var(--space-10);
+  }
+  .app.resting .main,
+  .app.no-nav.resting .main {
+    padding-bottom: calc(var(--space-10) + 96px);
+  }
+  .page {
+    max-width: var(--desktop-max);
+  }
+  /* La colonne de saisie d'une séance reste lisible même sur grand écran. */
+  .page.workout-live,
+  .page.session-detail {
+    max-width: 880px;
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    height: 100dvh;
+    padding: var(--space-6) var(--space-4);
+    border-right: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    overflow-y: auto;
+  }
+  .sidebar .brand {
+    padding: var(--space-2) var(--space-3) var(--space-5);
+  }
+  .sidebar > .btn.primary {
+    min-height: 52px;
+    margin-bottom: var(--space-3);
+  }
+  .sidebar a:not(.brand):not(.sync-pill) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--tap);
+    padding: 0 var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius-full);
+    color: var(--text-2);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    transition:
+      background var(--dur-fast),
+      color var(--dur-fast);
+  }
+  .sidebar a:not(.brand):not(.sync-pill):hover {
+    background: var(--glass-sub-bg);
+    color: var(--text);
+  }
+  /* Section active : sélection en rouge, comme partout ailleurs. */
+  .sidebar a.active {
+    border-color: var(--selected-border);
+    background: var(--selected-bg);
+    color: var(--text);
+  }
+  .sidebar .side-group {
+    margin: var(--space-5) var(--space-4) var(--space-1);
+    color: var(--text-2);
+    font-size: var(--fs-small);
+    font-weight: 600;
+  }
+  .sidebar .side-foot {
+    margin-top: auto;
+    padding-top: var(--space-4);
+  }
+
+  /* Barres flottantes décalées de la barre latérale. */
+  .rest-bar,
+  .app.no-nav .rest-bar {
+    left: calc(var(--sidebar-width) + var(--space-10));
+    right: var(--space-10);
+    bottom: var(--space-6);
+  }
+  .toast-region {
+    left: var(--sidebar-width);
+    bottom: var(--space-6);
+  }
+  .grid.wide {
+    --min: 320px;
+    gap: var(--space-5);
+  }
+}
