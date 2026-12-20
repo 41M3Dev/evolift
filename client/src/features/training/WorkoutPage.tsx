@@ -1,20 +1,23 @@
 // Saisie de séance en direct, pensée pour une utilisation à une main entre les séries : chaque série est une ligne de grands
 // champs, le bouton de validation la valide et lance le minuteur de repos.
-import { useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
   ArrowDown,
   ArrowUp,
   Check,
+  ChevronRight,
   Copy,
   EllipsisVertical,
   Flag,
+  Menu,
   NotebookPen,
   Pencil,
   Plus,
   Save,
   Trash2,
   Trophy,
+  Zap,
 } from 'lucide-react';
 import {
   MUSCLE_GROUP_LABELS,
@@ -24,7 +27,7 @@ import {
 } from '@korvyxa/shared';
 import { EntityForm } from '../../components/EntityForm.tsx';
 import { useConfirm, useToast } from '../../components/Toast.tsx';
-import { Card, DurationInput, Empty, Loading, NumberInput, Page, Sheet } from '../../components/ui.tsx';
+import { Card, DurationInput, Empty, Loading, NumberInput, Page, Sheet, StatGroup } from '../../components/ui.tsx';
 import type { LocalRow } from '../../db/db.ts';
 import { useRow, useSettings, useTraining } from '../../db/hooks.ts';
 import { patchRow, removeRow, saveRow } from '../../db/repo.ts';
@@ -78,6 +81,8 @@ function SetRow(props: {
   previous?: LocalRow<'workout_sets'>;
   editable: boolean;
   restSec: number;
+  /** Série en cours : bordure ambre sur ses champs. */
+  current: boolean;
   onMore: () => void;
 }) {
   const { set, mode } = props;
@@ -89,14 +94,17 @@ function SetRow(props: {
     if (completed && props.restSec > 0) restTimer.start(props.restSec);
   };
   return (
-    <div className={`set-grid set-row ${set.completed ? 'done' : ''}`} style={{ ['--cols' as string]: columns.length }}>
+    <div className={`set-grid set-row ${set.completed ? 'done' : ''} ${props.current ? 'current' : ''}`} style={{ ['--cols' as string]: columns.length + 1 }}>
       <button
         type="button"
         className={`set-index ${set.isWarmup ? 'warmup' : ''}`}
         onClick={props.onMore}
         aria-label={`Série ${props.index + 1}${set.isWarmup ? ' (échauffement)' : ''} : options`}
       >
-        {set.isWarmup ? 'É' : props.index + 1}
+        <span>{props.index + 1}</span>
+        <span className="set-type" aria-hidden>
+          {set.isWarmup ? 'ÉCH.' : 'TRAV.'}
+        </span>
       </button>
       {columns.map(({ field, label }) =>
         field === 'durationSec' ? (
@@ -120,6 +128,13 @@ function SetRow(props: {
           />
         ),
       )}
+      <NumberInput
+        className="set-input rpe"
+        value={set.rpe}
+        onChange={(v) => update({ rpe: v })}
+        placeholder="–"
+        ariaLabel={`Série ${props.index + 1} : RPE`}
+      />
       <button
         type="button"
         className="set-check"
@@ -130,7 +145,6 @@ function SetRow(props: {
       >
         <Check size={20} strokeWidth={2.5} aria-hidden />
       </button>
-      <span aria-hidden />
     </div>
   );
 }
@@ -143,6 +157,8 @@ function ExerciseBlock(props: {
   isLast: boolean;
   onMove: (direction: -1 | 1) => void;
   editable: boolean;
+  /** Exercice en cours de la séance : carte ambre et série active repérée. */
+  live?: boolean;
 }) {
   const { entry, previous } = props;
   const confirm = useConfirm();
@@ -154,6 +170,8 @@ function ExerciseBlock(props: {
   const metrics = entryMetrics(entry);
   const restSec = entry.item.restSec ?? props.defaultRest;
   const prevSets = previous?.workSets ?? [];
+  const currentSetId = props.live ? entry.sets.find((s) => !s.completed)?.id : undefined;
+  const note = entry.item.notes || entry.exercise.notes;
 
   const removeExercise = async () => {
     setMenu(false);
@@ -163,9 +181,14 @@ function ExerciseBlock(props: {
   };
 
   return (
-    <Card>
+    <Card className={props.live ? 'exercise-live' : undefined}>
       <div className="card-head">
         <div className="grow">
+          {props.live && (
+            <p className="live-label">
+              <Zap size={14} aria-hidden /> Exercice en cours
+            </p>
+          )}
           <Link to={`/entrainement/exercice/${entry.exercise.id}`} className="card-title">
             {entry.exercise.name}
           </Link>
@@ -174,19 +197,26 @@ function ExerciseBlock(props: {
             {previous && ` · Dernière fois (${formatRelativeDay(previous.workout.date)}) : ${previous.workSets.map((s) => describeSet(s, mode)).join(', ') || '—'}`}
           </p>
         </div>
-        <button type="button" className="btn ghost icon sm" aria-label={`Options de ${entry.exercise.name}`} onClick={() => setMenu(true)}>
+        <button type="button" className="btn icon" aria-label={`Options de ${entry.exercise.name}`} onClick={() => setMenu(true)}>
           <EllipsisVertical size={18} aria-hidden />
         </button>
       </div>
 
+      {props.live && note && (
+        <p className="exercise-note">
+          <NotebookPen size={16} aria-hidden />
+          <span>{note}</span>
+        </p>
+      )}
+
       <div className="stack tight">
-        <div className="set-grid head" style={{ ['--cols' as string]: columns.length }} aria-hidden>
+        <div className="set-grid head" style={{ ['--cols' as string]: columns.length + 1 }} aria-hidden>
           <span>Série</span>
           {columns.map((c) => (
-            <span key={c.field}>{c.label}</span>
+            <span key={c.field}>{c.label === 'kg' ? 'Kg' : c.label}</span>
           ))}
+          <span>RPE</span>
           <span>OK</span>
-          <span />
         </div>
         {entry.sets.map((set, i) => (
           <SetRow
@@ -197,21 +227,22 @@ function ExerciseBlock(props: {
             previous={prevSets[i]}
             editable={props.editable}
             restSec={restSec}
+            current={set.id === currentSetId}
             onMore={() => setSetMenuFor(set)}
           />
         ))}
-        {entry.sets.length === 0 && <p className="small muted">Aucune série.</p>}
+        {entry.sets.length === 0 && <p className="small secondary">Aucune série.</p>}
         <div className="spread">
           <button type="button" className="btn subtle sm" onClick={() => void addSet(entry)}>
             <Plus size={16} aria-hidden />
             Série
           </button>
-          <span className="small muted num">
+          <span className="small secondary num">
             {metrics.volume > 0 && `${formatNumber(metrics.volume, 0)} kg · `}
             Repos {formatClock(restSec)}
           </span>
         </div>
-        {entry.item.notes && <p className="small secondary">{entry.item.notes}</p>}
+        {!props.live && entry.item.notes && <p className="small secondary">{entry.item.notes}</p>}
       </div>
 
       <Sheet open={menu} onClose={() => setMenu(false)} title={entry.exercise.name}>
@@ -251,7 +282,7 @@ function ExerciseBlock(props: {
         {setMenuFor && (
           <div className="stack">
             <label className="switch">
-              <span>Série d'échauffement (exclue des statistiques)</span>
+              <span>Série d'échauffement (ÉCH., exclue des statistiques)</span>
               <input
                 type="checkbox"
                 checked={setMenuFor.isWarmup}
@@ -289,6 +320,57 @@ function ExerciseBlock(props: {
   );
 }
 
+/** Un exercice est terminé quand il a des séries et qu'elles sont toutes validées. */
+function isEntryDone(entry: SessionEntry): boolean {
+  return entry.sets.length > 0 && entry.sets.every((set) => set.completed);
+}
+
+function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = total % 60;
+  const mm = String(m).padStart(h ? 2 : 1, '0');
+  return `${h ? `${h}:` : ''}${mm}:${String(sec).padStart(2, '0')}`;
+}
+
+/** Chrono de séance isolé dans son propre composant : seul lui se redessine chaque seconde. */
+const ElapsedClock = memo(function ElapsedClock({ startedAt }: { startedAt: string | null }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!startedAt) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [startedAt]);
+  if (!startedAt) return <span>—</span>;
+  const label = formatElapsed(now - new Date(startedAt).getTime());
+  return (
+    <span role="timer" aria-label={`Durée de la séance : ${label}`}>
+      {label}
+    </span>
+  );
+});
+
+/** Carte « Ensuite » : l'exercice qui suit l'exercice en cours. */
+function NextUp({ entry }: { entry: SessionEntry | null }) {
+  return (
+    <section className="next-up" aria-label="Ensuite">
+      <span className="list-icon info" aria-hidden>
+        <ChevronRight size={20} />
+      </span>
+      <div className="grow">
+        <p className="next-up-label">Ensuite</p>
+        <p className="next-up-title">{entry ? entry.exercise.name : 'Dernier exercice de la séance'}</p>
+        {entry && (
+          <p className="small secondary">
+            {entry.sets.length} série{entry.sets.length > 1 ? 's' : ''} · {MUSCLE_GROUP_LABELS[entry.exercise.muscleGroup]}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function elapsedMinutes(workout: LocalRow<'workouts'>): number | null {
   if (!workout.startedAt) return null;
   return Math.max(1, Math.round((Date.now() - new Date(workout.startedAt).getTime()) / 60_000));
@@ -306,8 +388,17 @@ export default function WorkoutPage() {
   const [finishing, setFinishing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [templating, setTemplating] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const entries = useMemo(() => (index && id ? (index.byWorkout.get(id) ?? []) : []), [index, id]);
+  const inProgressStatus = workout?.status === 'in_progress';
+
+  // La séance en cours est un écran plein (sans dégradé ni verre en fond).
+  useEffect(() => {
+    if (!inProgressStatus) return;
+    document.body.classList.add('solid-screen');
+    return () => document.body.classList.remove('solid-screen');
+  }, [inProgressStatus]);
 
   if (workout === undefined || !index) return <Loading />;
   if (workout === null) {
@@ -322,6 +413,12 @@ export default function WorkoutPage() {
   const metrics = workoutMetrics(index, workout.id);
   const records = inProgress ? [] : recordsOfWorkout(index, workout.id);
   const volume = formatVolume(metrics.volume);
+  const totalSets = entries.reduce((n, e) => n + e.sets.length, 0);
+  const doneSets = entries.reduce((n, e) => n + e.sets.filter((set) => set.completed).length, 0);
+  const progress = totalSets ? Math.round((doneSets / totalSets) * 100) : 0;
+  const doneCount = entries.filter(isEntryDone).length;
+  const firstOpen = entries.findIndex((e) => !isEntryDone(e));
+  const currentIndex = firstOpen === -1 ? entries.length - 1 : firstOpen;
 
   const remove = async () => {
     if (await confirm({ title: 'Supprimer cette séance ?', message: 'Les exercices et séries enregistrés seront supprimés.', confirmLabel: 'Supprimer', danger: true })) {
@@ -340,112 +437,31 @@ export default function WorkoutPage() {
     }
   };
 
-  return (
-    <Page
-      title={workout.name}
-      back="/entrainement"
-      subtitle={
-        <>
-          {formatRelativeDay(workout.date)} · {WORKOUT_CATEGORY_LABELS[workout.category]}
-          {inProgress ? ' · en cours' : metrics.durationMin != null ? ` · ${formatNumber(metrics.durationMin, 0)} min` : ''}
-        </>
-      }
-      actions={
-        <>
-          <button type="button" className="btn ghost icon" aria-label="Modifier les informations" onClick={() => setEditing(true)}>
-            <Pencil size={18} aria-hidden />
-          </button>
-          {!inProgress && (
-            <button type="button" className="btn ghost icon" aria-label="Refaire cette séance aujourd'hui" title="Dupliquer" onClick={() => void duplicate()}>
-              <Copy size={18} aria-hidden />
-            </button>
-          )}
-          <button type="button" className="btn ghost icon" aria-label="Enregistrer comme modèle" title="Enregistrer comme modèle" onClick={() => setTemplating(true)}>
-            <Save size={18} aria-hidden />
-          </button>
-          <button type="button" className="btn ghost icon" aria-label="Supprimer la séance" onClick={() => void remove()}>
-            <Trash2 size={18} aria-hidden />
-          </button>
-        </>
-      }
-    >
-      <div className="grid" style={{ ['--min' as string]: '130px' }}>
-        <div className="card stat">
-          <span className="stat-label">Volume</span>
-          <span className="stat-value num">
-            {volume.value}
-            <span className="unit">{volume.unit}</span>
-          </span>
-        </div>
-        <div className="card stat">
-          <span className="stat-label">Séries validées</span>
-          <span className="stat-value num">{metrics.setCount}</span>
-        </div>
-        <div className="card stat">
-          <span className="stat-label">Exercices</span>
-          <span className="stat-value num">{metrics.exerciseCount}</span>
-        </div>
-      </div>
+  const blocks = entries.map((entry, i) => (
+    <div key={entry.item.id} className="stack">
+      <ExerciseBlock
+        entry={entry}
+        previous={previousEntry(index, entry.exercise.id, workout)}
+        defaultRest={settings.restTimerSec}
+        isFirst={i === 0}
+        isLast={i === entries.length - 1}
+        onMove={(direction) => void moveExercise(entries, i, direction)}
+        editable
+        live={inProgress && i === currentIndex}
+      />
+      {inProgress && i === currentIndex && <NextUp entry={entries[i + 1] ?? null} />}
+    </div>
+  ));
 
-      {records.length > 0 && (
-        <Card title="Records battus" action={<Trophy size={20} aria-hidden style={{ color: 'var(--warning)' }} />}>
-          <div className="stack tight">
-            {records.map((r) => (
-              <div key={`${r.exerciseId}-${r.type}`} className="kv">
-                <span>
-                  {r.exerciseName} · {RECORD_LABELS[r.type]}
-                </span>
-                <span>
-                  <strong>
-                    {r.type === 'duration' ? formatClock(r.value) : formatNumber(r.value, 1)} {r.type === 'duration' ? '' : RECORD_UNITS[r.type]}
-                  </strong>
-                  {r.previous != null && (
-                    <span className="muted small"> (avant : {r.type === 'duration' ? formatClock(r.previous) : formatNumber(r.previous, 1)})</span>
-                  )}
-                </span>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
+  const addExercise = (
+    <button type="button" className="btn block" onClick={() => setPicker(true)}>
+      <Plus size={18} aria-hidden />
+      Ajouter un exercice
+    </button>
+  );
 
-      {entries.map((entry, i) => (
-        <ExerciseBlock
-          key={entry.item.id}
-          entry={entry}
-          previous={previousEntry(index, entry.exercise.id, workout)}
-          defaultRest={settings.restTimerSec}
-          isFirst={i === 0}
-          isLast={i === entries.length - 1}
-          onMove={(direction) => void moveExercise(entries, i, direction)}
-          editable
-        />
-      ))}
-
-      {entries.length === 0 && (
-        <Empty title="Séance vide">Ajoutez un premier exercice pour commencer à enregistrer vos séries.</Empty>
-      )}
-
-      <button type="button" className="btn subtle block" onClick={() => setPicker(true)}>
-        <Plus size={18} aria-hidden />
-        Ajouter un exercice
-      </button>
-
-      {inProgress && (
-        <button type="button" className="btn primary block" onClick={() => setFinishing(true)}>
-          <Flag size={18} aria-hidden />
-          Terminer la séance
-        </button>
-      )}
-
-      {workout.notes && !inProgress && (
-        <Card title="Notes">
-          <p className="secondary" style={{ whiteSpace: 'pre-wrap' }}>
-            {workout.notes}
-          </p>
-        </Card>
-      )}
-
+  const sheets = (
+    <>
       <ExercisePicker open={picker} onClose={() => setPicker(false)} onPick={(exerciseId) => void addExerciseToWorkout(workout.id, exerciseId)} />
 
       <Sheet open={finishing} onClose={() => setFinishing(false)} title="Terminer la séance">
@@ -519,6 +535,147 @@ export default function WorkoutPage() {
           }}
         />
       </Sheet>
+      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Séance">
+        <div className="stack tight">
+          <button type="button" className="btn block" onClick={() => { setMenuOpen(false); setEditing(true); }}>
+            <Pencil size={18} aria-hidden /> Modifier les informations
+          </button>
+          <button type="button" className="btn block" onClick={() => { setMenuOpen(false); setTemplating(true); }}>
+            <Save size={18} aria-hidden /> Enregistrer comme modèle
+          </button>
+          <button type="button" className="btn danger block" onClick={() => { setMenuOpen(false); void remove(); }}>
+            <Trash2 size={18} aria-hidden /> Supprimer la séance
+          </button>
+        </div>
+      </Sheet>
+    </>
+  );
+
+  if (inProgress) {
+    return (
+      <div className="page workout-live">
+        <header className="workout-header">
+          <button type="button" className="btn icon md" aria-label="Menu de la séance" onClick={() => setMenuOpen(true)}>
+            <Menu size={20} aria-hidden />
+          </button>
+          <div className="grow workout-title">
+            <h1 tabIndex={-1}>{workout.name}</h1>
+            <p className="workout-meta num">
+              <ElapsedClock startedAt={workout.startedAt} />
+              <span aria-label={`${progress} % des séries validées`}>{progress} %</span>
+            </p>
+          </div>
+          <button type="button" className="btn primary sm" aria-label="Terminer la séance" onClick={() => setFinishing(true)}>
+            Terminer
+          </button>
+        </header>
+
+        {entries.length > 0 && (
+          <div className="segments" role="progressbar" aria-label="Exercices terminés" aria-valuemin={0} aria-valuemax={entries.length} aria-valuenow={doneCount}>
+            {entries.map((entry, i) => (
+              <span key={entry.item.id} className={isEntryDone(entry) ? 'done' : i === currentIndex ? 'current' : ''} />
+            ))}
+          </div>
+        )}
+
+        {blocks}
+
+        {entries.length === 0 && (
+          <Empty title="Séance vide">Ajoutez un premier exercice pour commencer à enregistrer vos séries.</Empty>
+        )}
+
+        {addExercise}
+        {sheets}
+      </div>
+    );
+  }
+
+  return (
+    <Page
+      title={workout.name}
+      back="/entrainement"
+      subtitle={
+        <>
+          {formatRelativeDay(workout.date)} · {WORKOUT_CATEGORY_LABELS[workout.category]}
+          {metrics.durationMin != null ? ` · ${formatNumber(metrics.durationMin, 0)} min` : ''}
+        </>
+      }
+      actions={
+        <>
+          <button type="button" className="btn icon" aria-label="Modifier les informations" onClick={() => setEditing(true)}>
+            <Pencil size={18} aria-hidden />
+          </button>
+          <button type="button" className="btn icon" aria-label="Refaire cette séance aujourd'hui" title="Dupliquer" onClick={() => void duplicate()}>
+            <Copy size={18} aria-hidden />
+          </button>
+          <button type="button" className="btn icon" aria-label="Enregistrer comme modèle" title="Enregistrer comme modèle" onClick={() => setTemplating(true)}>
+            <Save size={18} aria-hidden />
+          </button>
+          <button type="button" className="btn icon" aria-label="Supprimer la séance" onClick={() => void remove()}>
+            <Trash2 size={18} aria-hidden />
+          </button>
+        </>
+      }
+    >
+      <p className="done-banner">
+        <Flag size={16} aria-hidden /> Terminé
+      </p>
+      <Card>
+        <StatGroup columns={3}>
+          <div className="card stat">
+            <span className="stat-label">Volume</span>
+            <span className="stat-value num">
+              {volume.value}
+              <span className="unit">{volume.unit}</span>
+            </span>
+          </div>
+          <div className="card stat">
+            <span className="stat-label">Séries validées</span>
+            <span className="stat-value num">{metrics.setCount}</span>
+          </div>
+          <div className="card stat">
+            <span className="stat-label">Exercices</span>
+            <span className="stat-value num">{metrics.exerciseCount}</span>
+          </div>
+        </StatGroup>
+      </Card>
+
+      {records.length > 0 && (
+        <Card title="Records battus" action={<Trophy size={20} aria-hidden className="icon-good" />}>
+          <div className="stack tight">
+            {records.map((r) => (
+              <div key={`${r.exerciseId}-${r.type}`} className="kv">
+                <span>
+                  {r.exerciseName} · {RECORD_LABELS[r.type]}
+                </span>
+                <span>
+                  <strong>
+                    {r.type === 'duration' ? formatClock(r.value) : formatNumber(r.value, 1)} {r.type === 'duration' ? '' : RECORD_UNITS[r.type]}
+                  </strong>
+                  {r.previous != null && (
+                    <span className="secondary small"> (avant : {r.type === 'duration' ? formatClock(r.previous) : formatNumber(r.previous, 1)})</span>
+                  )}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {blocks}
+
+      {entries.length === 0 && <Empty title="Séance vide">Aucun exercice n’a été enregistré.</Empty>}
+
+      {addExercise}
+
+      {workout.notes && (
+        <Card title="Notes">
+          <p className="secondary" style={{ whiteSpace: 'pre-wrap' }}>
+            {workout.notes}
+          </p>
+        </Card>
+      )}
+      {sheets}
     </Page>
   );
 }
