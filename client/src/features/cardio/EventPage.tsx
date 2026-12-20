@@ -69,7 +69,8 @@ export default function EventPage() {
         </>
       }
     >
-      <div className="grid" style={{ ['--min' as string]: '140px' }}>
+      <div className="card">
+        <div className="stat-group auto">
         <div className="card stat">
           <span className="stat-label">{event.status === 'upcoming' ? 'Compte à rebours' : 'Statut'}</span>
           <span className="stat-value num">
@@ -100,6 +101,7 @@ export default function EventPage() {
           <span className="stat-foot">
             séances · {formatNumber(summary.distanceKm, 1)} km · {formatDuration(summary.durationSec)}
           </span>
+        </div>
         </div>
       </div>
 

@@ -364,7 +364,7 @@ function DayTab({ date, setDate }: { date: string; setDate: (d: string) => void 
           <div className="list">
             {dayWater.map((w) => (
               <div key={w.id} className="list-item">
-                <Droplet size={16} aria-hidden style={{ color: 'var(--series-1)' }} />
+                <Droplet size={16} aria-hidden style={{ color: 'var(--violet-text)' }} />
                 <span className="list-item-main num">{w.amountMl} ml</span>
                 <button type="button" className="btn ghost icon sm" aria-label={`Supprimer ${w.amountMl} ml`} onClick={() => void removeRow('water_logs', w.id)}>
                   <Trash2 size={16} aria-hidden />

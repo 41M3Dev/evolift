@@ -93,7 +93,7 @@ function JournalTab({ logs, onEdit }: { logs: RecoveryLog[]; onEdit: (row: Recov
       <div className="list">
         {sorted.map((l) => (
           <button key={l.id} type="button" className="list-item" onClick={() => onEdit(l)}>
-            <span className="list-icon">
+            <span className="list-icon info">
               <Moon size={18} aria-hidden />
             </span>
             <span className="list-item-main">
@@ -134,7 +134,8 @@ function TrendsTab({ logs }: { logs: RecoveryLog[] }) {
   return (
     <div className="stack">
       <PeriodPicker state={period} />
-      <div className="grid" style={{ ['--min' as string]: '140px' }}>
+      <div className="card">
+        <div className="stat-group auto">
         <div className="card stat">
           <span className="stat-label">Sommeil moyen</span>
           <span className="stat-value num" style={{ fontSize: '1.5rem' }}>
@@ -157,6 +158,7 @@ function TrendsTab({ logs }: { logs: RecoveryLog[] }) {
             {summary.restingHr != null ? formatNumber(summary.restingHr, 0) : '—'}
             <span className="unit">bpm</span>
           </span>
+        </div>
         </div>
       </div>
       <ChartCard

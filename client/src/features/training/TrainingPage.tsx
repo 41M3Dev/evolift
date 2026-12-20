@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { Dumbbell, GitCompareArrows, Layers, Play, Plus, Search, Trophy } from 'lucide-react';
+import { CalendarClock, Dumbbell, GitCompareArrows, Layers, Play, Plus, Search, Trophy } from 'lucide-react';
 import {
   EQUIPMENT_LABELS,
   MUSCLE_GROUP_LABELS,
@@ -256,7 +256,7 @@ function HistoryTab({ index }: { index: TrainingIndex }) {
               const v = formatVolume(m.volume);
               return (
                 <Link key={w.id} to={`/entrainement/seance/${w.id}`} className="list-item">
-                  <span className="list-icon">
+                  <span className="list-icon good">
                     <Dumbbell size={18} aria-hidden />
                   </span>
                   <span className="list-item-main">
@@ -346,6 +346,9 @@ function ProgramsTab() {
                 .sort((a, b) => a.position - b.position)
                 .map((t) => (
                   <Link key={t.id} to={`/entrainement/modele/${t.id}`} className="list-item">
+                    <span className="list-icon info">
+                      <CalendarClock size={18} aria-hidden />
+                    </span>
                     <span className="list-item-main">
                       <span className="list-item-title">{t.name}</span>
                       <span className="list-item-sub">

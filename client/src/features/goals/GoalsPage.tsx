@@ -213,7 +213,7 @@ function GoalCard({ goal, progress, onOpen }: { goal: Goal; progress: GoalProgre
           </strong>
           <span className="small secondary">Cible {fmt(goal.targetValue)}</span>
         </div>
-        <Progress ratio={progress.ratio} label={`Progression : ${goal.title}`} />
+        <Progress ratio={progress.ratio} className={goal.status === 'achieved' || progress.ratio >= 1 ? 'good' : ''} label={`Progression : ${goal.title}`} />
         <span className="small muted">
           {Math.round(progress.ratio * 100)} % du chemin
           {progress.current == null && ' · aucune donnée depuis le début'}

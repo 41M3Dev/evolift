@@ -1931,3 +1931,38 @@ body.solid-screen::before {
 .auth {
   background: var(--bg-solid);
 }
+
+/* ---- Tendances et régularité (Analyses) ---- */
+.trend-progress .stat-label svg {
+  color: var(--green-text);
+}
+.trend-plateau .stat-label svg {
+  color: var(--amber);
+}
+.trend-regress .stat-label svg {
+  color: var(--series-1);
+}
+.trend-insufficient .stat-label svg {
+  color: var(--violet-text);
+}
+.regularity {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(22px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.regularity li {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px solid var(--glass-sub-border);
+  border-radius: 6px;
+  background: var(--glass-sub-bg);
+  color: var(--text);
+}
+.regularity li.on {
+  border-color: transparent;
+  background: var(--green);
+}

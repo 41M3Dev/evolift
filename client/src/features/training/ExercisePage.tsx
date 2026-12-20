@@ -115,7 +115,8 @@ export default function ExercisePage() {
         <Empty title="Jamais réalisé">Ajoutez cet exercice à une séance : son historique et ses records apparaîtront ici.</Empty>
       ) : (
         <>
-          <div className="grid" style={{ ['--min' as string]: '150px' }}>
+          <div className="card">
+            <div className="stat-group auto">
             {records.map((r) => (
               <div key={r.type} className="card stat">
                 <span className="stat-label">{RECORD_LABELS[r.type]}</span>
@@ -134,6 +135,7 @@ export default function ExercisePage() {
               <span className="stat-foot">
                 {trend.change != null ? <Delta value={trend.change * 100} unit="%" goodWhen="up" label="3 dern. vs 3 préc." /> : `${trend.sessions} séance(s) mesurable(s)`}
               </span>
+            </div>
             </div>
           </div>
 
