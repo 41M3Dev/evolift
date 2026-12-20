@@ -121,7 +121,7 @@ function MealSheet(props: { open: boolean; onClose: () => void; date: string; en
             </select>
           </label>
           <div className="input-unit">
-            <input type="search" className="input" placeholder="Rechercher dans mes aliments" aria-label="Rechercher un aliment" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input type="search" className="input" placeholder="Rechercher un aliment" aria-label="Rechercher un aliment" value={query} onChange={(e) => setQuery(e.target.value)} />
             <span className="unit" aria-hidden>
               <Search size={16} />
             </span>

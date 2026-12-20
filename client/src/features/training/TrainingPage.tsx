@@ -229,7 +229,7 @@ function HistoryTab({ index }: { index: TrainingIndex }) {
       ))}
       <div className="row tight">
         <div className="input-unit grow">
-          <input type="search" className="input" placeholder="Rechercher (nom, notes)" aria-label="Rechercher une séance" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input type="search" className="input" placeholder="Rechercher" aria-label="Rechercher une séance" value={query} onChange={(e) => setQuery(e.target.value)} />
           <span className="unit" aria-hidden>
             <Search size={16} />
           </span>

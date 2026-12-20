@@ -92,6 +92,11 @@ button {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+/* Conteneurs qui reçoivent le focus par programme (panneau ouvert, titre après navigation) :
+   pas d'anneau sur le bloc entier, les commandes qu'ils contiennent gardent le leur. */
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
 
 ::selection {
   background: var(--selected-bg);
@@ -165,7 +170,8 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
 }
 .grow {
   flex: 1;
@@ -178,6 +184,12 @@ button {
 }
 .grid.two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* Deux boutons côte à côte ne tiennent pas sous 420px : ils s'empilent. */
+@media (max-width: 419px) {
+  .grid.two:has(> .btn) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .grid.wide {
   --min: 300px;
@@ -199,12 +211,21 @@ button {
   color: var(--text);
   font-weight: 600;
   font-size: 0.9375rem;
-  white-space: nowrap;
+  line-height: 1.25;
+  /* Un libellé long passe à la ligne dans le bouton au lieu d'en sortir. */
+  max-width: 100%;
+  padding-block: 10px;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
   transition:
     background var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
     transform var(--dur-fast) var(--ease-out),
     opacity var(--dur-fast);
+}
+.btn > svg {
+  flex: none;
 }
 .btn:hover {
   background: var(--glass-hover);
@@ -222,7 +243,7 @@ button {
 /* Bouton principal : pilule rouge de 58px, dégradé vertical discret et reflet interne en haut. */
 .btn.primary {
   min-height: var(--btn-primary-h);
-  padding: 0 var(--space-8);
+  padding-inline: var(--space-6);
   border-color: transparent;
   background: var(--primary-gradient);
   box-shadow: var(--primary-highlight);
@@ -405,6 +426,21 @@ input[type='date'].input {
 }
 .form-grid .full {
   grid-column: 1 / -1;
+}
+/* Un libellé sur deux lignes ne décale plus son champ : sans message dessous, le champ s'aligne en bas. */
+.form-grid > .field:not(:has(.field-hint, .field-error)) {
+  align-self: end;
+}
+/* Rangée de boutons côte à côte : même hauteur, même si l'un est le bouton principal. */
+.row > .btn.primary.grow ~ .btn.grow,
+.row > .btn.grow:has(~ .btn.primary.grow) {
+  min-height: var(--btn-primary-h);
+}
+/* Sur petit écran, une liste déroulante prend toute la ligne : ses libellés longs ne sont plus coupés. */
+@media (max-width: 419px) {
+  .form-grid > :has(> select, select) {
+    grid-column: 1 / -1;
+  }
 }
 
 .switch {

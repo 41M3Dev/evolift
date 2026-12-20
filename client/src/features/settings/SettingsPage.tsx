@@ -267,8 +267,8 @@ function PreferencesCard() {
               void addMeasurement();
             }}
           >
-            <input className="input grow" placeholder="Nom de la mesure" aria-label="Nom de la mesure" value={label} onChange={(e) => setLabel(e.target.value)} />
-            <input className="input" style={{ width: 80 }} aria-label="Unité" value={unit} onChange={(e) => setUnit(e.target.value)} />
+            <input className="input grow" placeholder="Nom" aria-label="Nom de la mesure" value={label} onChange={(e) => setLabel(e.target.value)} />
+            <input className="input" style={{ width: 72 }} placeholder="Unité" aria-label="Unité" value={unit} onChange={(e) => setUnit(e.target.value)} />
             <button type="submit" className="btn subtle icon" aria-label="Ajouter la mesure" disabled={!label.trim() || !ready}>
               <Plus size={18} aria-hidden />
             </button>

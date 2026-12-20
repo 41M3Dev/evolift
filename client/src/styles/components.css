@@ -34,6 +34,18 @@
   flex-wrap: wrap;
   min-height: var(--round-md);
 }
+.page-header > :first-child {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.page-header h1 {
+  overflow-wrap: break-word;
+}
+/* Sur mobile, l'action d'en-tête est plus compacte que le grand bouton de bas d'écran. */
+.page-header .btn.primary {
+  min-height: 48px;
+  padding-inline: var(--space-5);
+}
 .page-sub {
   color: var(--text-2);
   font-size: var(--fs-label);
@@ -129,8 +141,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--space-3);
   margin-bottom: var(--space-4);
+}
+.card-head > :first-child {
+  flex: 1 1 140px;
+  min-width: 0;
 }
 .card.flush > .card-head {
   padding: var(--space-5) var(--space-5) 0;
@@ -187,7 +204,7 @@ a.tile:hover {
   gap: var(--space-2);
 }
 .stat-group.three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
 }
 .stat-group > .card {
   padding: var(--space-4);
@@ -215,7 +232,8 @@ a.tile:hover {
 }
 .stat-label {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  line-height: 1.35;
   gap: 6px;
   font-size: var(--fs-label);
   font-weight: 500;
@@ -224,6 +242,7 @@ a.tile:hover {
 .stat-label svg {
   color: var(--text-2);
   flex: none;
+  margin-top: 2px;
 }
 .stat-value {
   font-size: var(--fs-stat);
@@ -231,9 +250,11 @@ a.tile:hover {
   line-height: 1.15;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Une valeur trop longue passe à la ligne entre le nombre et l'unité, jamais tronquée. */
+  overflow-wrap: break-word;
+}
+.stat-group .stat-value {
+  font-size: clamp(1.125rem, 5vw, var(--fs-stat));
 }
 .stat-value .unit {
   margin-left: 4px;
@@ -281,7 +302,10 @@ a.tile:hover {
   color: var(--text-2);
   font-size: var(--fs-small);
   font-weight: 600;
-  white-space: nowrap;
+  line-height: 1.3;
+  /* Reste sur une ligne tant que possible, passe à la ligne plutôt que de sortir de sa carte. */
+  max-width: 100%;
+  padding-block: 3px;
 }
 /* Badges d'état : la couleur suit le sens (vert terminé, ambre en cours, violet à venir), le texte le dit. */
 .badge.good {
@@ -390,7 +414,7 @@ a.tile:hover {
 }
 .seg button {
   flex: none;
-  min-height: 40px;
+  min-height: var(--tap);
   min-width: 52px;
   padding: 0 var(--space-4);
   border: 1px solid transparent;
@@ -494,19 +518,25 @@ button.list-item:hover {
   min-width: 0;
 }
 .list-item-title {
-  display: block;
+  display: -webkit-box;
   font-weight: 600;
+  line-height: 1.3;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .list-item-sub {
-  display: block;
+  display: -webkit-box;
+  margin-top: 2px;
   font-size: var(--fs-label);
+  line-height: 1.35;
   color: var(--text-2);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .list-item-end {
   flex: none;
@@ -563,6 +593,13 @@ button.list-item:hover {
 .table td:first-child {
   padding-left: var(--space-5);
   text-align: left;
+  white-space: normal;
+}
+@media (max-width: 480px) {
+  .table th,
+  .table td {
+    padding-inline: 8px;
+  }
 }
 .table th:last-child,
 .table td:last-child {
@@ -989,6 +1026,23 @@ button.list-item:hover {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+/* Très petits écrans (iPhone SE…) : colonnes resserrées pour que « 102,5 » tienne dans la case.
+   Le texte reste à 16px pour éviter le zoom automatique d'iOS au focus. */
+@media (max-width: 374px) {
+  .set-grid {
+    grid-template-columns: 44px repeat(var(--cols, 3), minmax(0, 1fr)) 44px;
+    gap: 4px;
+  }
+  .set-input {
+    padding: 0 2px;
+    font-size: 1rem;
+    letter-spacing: -0.02em;
+  }
+  .exercise-live,
+  .card:has(> .set-grid) {
+    padding-inline: var(--space-4);
+  }
+}
 .set-input::placeholder {
   color: var(--text-3);
   font-weight: 500;
@@ -1284,7 +1338,11 @@ button.list-item:hover {
   border-radius: var(--radius-sub);
   background: var(--glass-sub-bg);
   color: var(--text);
+  font-size: 1rem;
   font-weight: 700;
+  /* « Récupération » ou « Synchronisation » se coupent proprement plutôt que de toucher le bord. */
+  hyphens: auto;
+  overflow-wrap: break-word;
   transition: background var(--dur-fast);
 }
 .menu-tile:hover {
@@ -1297,8 +1355,12 @@ button.list-item:hover {
   border-radius: var(--radius-full);
   background: var(--glass-active);
 }
+/* Sous-titre en bloc : son interligne ne dépend plus de la taille du titre au-dessus. */
 .menu-tile span.small {
+  display: block;
+  margin-top: 4px;
   font-weight: 500;
+  line-height: 1.35;
 }
 
 .quick-grid {
@@ -1838,14 +1900,18 @@ body.solid-screen::before {
   gap: var(--space-3);
 }
 .workout-title {
+  flex: 1;
   min-width: 0;
 }
+/* Nom de séance sur deux lignes au plus, plutôt qu'une ellipse après deux mots. */
 .workout-title h1 {
-  font-size: 1.25rem;
-  line-height: 1.2;
+  display: -webkit-box;
+  font-size: 1.125rem;
+  line-height: 1.25;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .workout-meta {
   display: flex;
@@ -1864,7 +1930,7 @@ body.solid-screen::before {
   background: var(--amber-soft);
 }
 .live-label {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
   margin-bottom: var(--space-1);
@@ -2068,5 +2134,23 @@ body.solid-screen::before {
   .grid.wide {
     --min: 320px;
     gap: var(--space-5);
+  }
+}
+
+/* ---- Rangées défilantes (onglets, périodes, pastilles) ----
+   La barre de défilement est masquée : un fondu sur le bord droit indique qu'il reste des choix. */
+@media (max-width: 1023px) {
+  .tabs,
+  .seg,
+  .chips:not(.wrap) {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+  .tabs::after,
+  .seg::after,
+  .chips:not(.wrap)::after {
+    content: '';
+    flex: none;
+    width: 20px;
   }
 }
