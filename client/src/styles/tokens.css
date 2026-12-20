@@ -55,10 +55,10 @@
   --round-md: 48px;
   --round-lg: 56px;
 
-  /* ---- Mouvement ---- */
+  /* ---- Mouvement (150 à 250 ms, jamais décoratif) ---- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
-  --dur-fast: 140ms;
+  --dur-fast: 150ms;
   --dur: 220ms;
 
   /* ---- Empilement ---- */
@@ -70,7 +70,9 @@
   /* ---- Mise en page ---- */
   --nav-height: 68px;
   --nav-gap: 16px; /* marge autour de la barre flottante */
-  --content-max: 720px;
+  --content-max: 720px; /* colonne mobile */
+  --desktop-max: 1280px; /* largeur maximale du tableau de bord ordinateur */
+  --sidebar-width: 256px;
   --nav-clearance: calc(var(--nav-height) + var(--nav-gap) + var(--safe-bottom));
 
   --safe-top: env(safe-area-inset-top, 0px);
@@ -78,56 +80,137 @@
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
 
-  /* ---- Couleurs (mode sombre uniquement) ---- */
-  --bg: #161617; /* fond de l'app */
-  --surface-1: #232326; /* carte */
-  --surface-2: #2b2b2f; /* sous-carte, champ */
-  --surface-3: #3a3a3e; /* survol, piste de progression */
-  --surface-active: #454549; /* onglet actif de la barre */
-  --bar-bg: #2b2b2e; /* barre de navigation, barre de repos */
-  --bar-border: #3a3a3e;
-  --border: #303033;
-  --border-strong: #3a3a3e;
-  --scrim: rgba(10, 10, 11, 0.72);
-  --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  /* ================= Couleurs ================= */
 
-  --text: #f3f3f1;
-  --text-2: #a3a3a8;
-  /* Texte tertiaire : 4,7:1 sur #2B2B2F, réservé aux indications et placeholders. */
-  --text-3: #98989d;
+  /* ---- Fond : dégradé noir → braise, lueur rouge en bas à droite ---- */
+  --bg-base: #0f0a0a;
+  --bg-mid: #2c1111;
+  --bg-ember: #5f1c16;
+  --bg-glow: rgba(165, 37, 26, 0.25);
+  --bg: var(--bg-base);
+  --bg-gradient:
+    radial-gradient(ellipse 70% 55% at 100% 100%, var(--bg-glow), transparent 70%),
+    linear-gradient(160deg, var(--bg-base) 0%, var(--bg-mid) 45%, var(--bg-ember) 100%);
+  --bg-solid: #181817; /* écrans pleins, sans verre (séance en cours, connexion) */
 
-  /* Le vert est réservé aux actions principales, aux éléments terminés et à l'élément actif. */
-  --accent: #d7f75b;
-  --accent-hover: #e1fa7d;
-  --accent-ink: #141706;
-  --accent-soft: rgba(215, 247, 91, 0.14);
-  --accent-text: #d7f75b;
-  --focus: #d7f75b;
+  /* ---- Texte ---- */
+  --text: #f5f1f0;
+  --text-2: rgba(245, 241, 240, 0.62);
+  --text-3: rgba(245, 241, 240, 0.62); /* indications : même opacité que le secondaire pour rester à 4,5:1 */
+  --text-disabled: rgba(245, 241, 240, 0.35);
 
-  /* Couleurs d'état : toujours associées à une icône ou à un libellé, jamais décoratives. */
-  --good: #d7f75b;
-  --good-text: #d7f75b;
-  --good-soft: rgba(215, 247, 91, 0.14);
-  --warning: #f2c14e;
-  --warning-soft: rgba(242, 193, 78, 0.14);
-  --serious: #ec835a;
-  --critical: #e5534b;
-  --critical-text: #f58c86;
-  --critical-soft: rgba(229, 83, 75, 0.16);
+  /* ---- Verre ---- */
+  --glass-blur: blur(24px) saturate(160%);
+  --glass-bg: rgba(255, 255, 255, 0.06); /* carte standard */
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --glass-raised-bg: rgba(255, 255, 255, 0.1); /* modales, barre de nav, barre de repos, menus */
+  --glass-raised-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  --glass-sub-bg: rgba(255, 255, 255, 0.05); /* sous-cartes, champs */
+  --glass-sub-border: rgba(255, 255, 255, 0.08);
+  --glass-hover: rgba(255, 255, 255, 0.1);
+  --glass-active: rgba(255, 255, 255, 0.16); /* onglet actif, bulle de la barre */
+  /* Sans backdrop-filter (ou transparence réduite) : surfaces opaques. */
+  --glass-fallback: rgba(30, 20, 20, 0.85);
 
-  /* Palette des graphiques à plusieurs séries : la série principale prend l'accent, les autres restent
-     atténuées mais distinctes (contraste ≥ 3:1 sur --surface-1). */
-  --series-1: #d7f75b;
-  --series-2: #8fb8f2;
-  --series-3: #e9a17a;
-  --series-4: #b9a6f0;
-  --series-5: #7fd1b9;
-  --series-6: #f0c66a;
-  --series-7: #e58fb0;
-  --series-8: #c8c8cc;
-  --series-muted: #5e5e64;
-  --chart-grid: #2e2e32;
-  --chart-axis: #3a3a3e;
+  /* Rôles historiques, rattachés au verre (utilisés par tous les écrans). */
+  --surface-1: var(--glass-bg);
+  --surface-2: var(--glass-sub-bg);
+  --surface-3: var(--glass-hover);
+  --surface-active: var(--glass-active);
+  --bar-bg: var(--glass-raised-bg);
+  --bar-border: var(--glass-border);
+  --border: var(--glass-sub-border);
+  --border-strong: var(--glass-border);
+  --scrim: rgba(8, 5, 5, 0.66);
+  --shadow: var(--glass-raised-shadow);
+  --sheet-bg: rgba(34, 18, 17, 0.9); /* panneaux : un peu plus opaques pour les longs formulaires */
+
+  /* ---- Rouge : action principale, sélection, progression, volume ---- */
+  --primary: #7a1f18;
+  --primary-hover: #8f251c;
+  --primary-gradient: linear-gradient(180deg, #8f251c 0%, #7a1f18 100%);
+  --primary-gradient-hover: linear-gradient(180deg, #9c2a20 0%, #8f251c 100%);
+  --primary-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --on-primary: #f5f1f0;
+  --red: #a5251a; /* progression, pastilles, bordure de sélection */
+  --selected-bg: rgba(165, 37, 26, 0.55);
+  --selected-border: rgba(255, 90, 70, 0.35);
+
+  /* ---- Vert : terminé, validé, record, régularité ---- */
+  --green: #4a935f;
+  --green-check: #51966b;
+  --green-soft: rgba(74, 147, 95, 0.18);
+  --green-text: #74c690; /* variante texte : 4,5:1 sur tout le dégradé */
+
+  /* ---- Ambre : en cours, exercice actif, RPE ---- */
+  --amber: #e8a93a;
+  --amber-soft: rgba(232, 169, 58, 0.14);
+  --amber-border: rgba(232, 169, 58, 0.3);
+  --amber-text: #e8a93a;
+
+  /* ---- Violet : à venir, planning, informations ---- */
+  --violet: #6d5df6;
+  --violet-soft: rgba(109, 93, 246, 0.2);
+  --violet-border: rgba(109, 93, 246, 0.4);
+  --violet-text: #a99fff; /* variante texte : 4,5:1 sur tout le dégradé */
+
+  /* ---- Rouge vif : erreurs, séances manquées, suppression uniquement ---- */
+  --error: #e5352b;
+  --error-soft: rgba(229, 53, 43, 0.16);
+  --error-text: #ff6b61; /* variante texte : 4,5:1 sur tout le dégradé */
+
+  /* Rôles historiques rattachés aux couleurs d'usage. */
+  --accent: var(--primary);
+  --accent-hover: var(--primary-hover);
+  --accent-ink: var(--on-primary);
+  --accent-soft: var(--selected-bg);
+  --accent-text: var(--text);
+  --focus: #f5f1f0; /* anneau de focus clair */
+  --good: var(--green);
+  --good-text: var(--green-text);
+  --good-soft: var(--green-soft);
+  --warning: var(--amber);
+  --warning-soft: var(--amber-soft);
+  --serious: var(--amber);
+  --critical: var(--error);
+  --critical-text: var(--error-text);
+  --critical-soft: var(--error-soft);
+
+  /* ---- Graphiques : rouge, vert, ambre, violet, puis leurs variantes claires ---- */
+  --series-1: #d0453a; /* rouge éclairci pour rester visible sur le fond braise */
+  --series-2: var(--violet-text);
+  --series-3: var(--green-text);
+  --series-4: var(--amber);
+  --series-5: #ff8a7f;
+  --series-6: #c9c2ff;
+  --series-7: #a5dbb5;
+  --series-8: #f4cd85;
+  --series-muted: rgba(245, 241, 240, 0.3);
+  --chart-grid: rgba(255, 255, 255, 0.07);
+  --chart-axis: rgba(255, 255, 255, 0.14);
+}
+
+/* Sans flou disponible, le verre devient opaque pour garder le contraste. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-bg: var(--glass-fallback);
+    --glass-raised-bg: var(--glass-fallback);
+    --glass-sub-bg: rgba(255, 255, 255, 0.06);
+  }
+}
+
+/* Transparence réduite demandée par le système : surfaces opaques, pas de flou. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-blur: none;
+    --glass-bg: #261716;
+    --glass-raised-bg: #2f1c1b;
+    --glass-sub-bg: #2a1a19;
+    --glass-hover: #352220;
+    --glass-active: #432b29;
+    --sheet-bg: #261716;
+  }
 }
 
 @media (max-width: 359px) {
