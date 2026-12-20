@@ -76,10 +76,12 @@
   height: var(--nav-height);
   margin: 0 auto;
   padding: 0 var(--space-2);
-  border: 1px solid var(--bar-border);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-full);
-  background: var(--bar-bg);
-  box-shadow: var(--shadow);
+  background: var(--glass-raised-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-highlight), var(--glass-raised-shadow);
 }
 .tabbar a {
   display: grid;
@@ -96,18 +98,23 @@
   color: var(--text);
 }
 .tabbar a[aria-current='page'] {
-  background: var(--surface-active);
-  color: #ffffff;
+  background: var(--glass-active);
+  color: var(--text);
 }
 .tabbar a:focus-visible {
   outline-offset: -2px;
 }
 
 /* ---- Cartes & statistiques ---- */
+/* Carte verre standard. Le flou est réservé aux cartes et surfaces surélevées : les sous-cartes et
+   lignes de liste restent simplement translucides, pour limiter le coût de rendu dans les longues listes. */
 .card {
-  background: var(--surface-1);
-  border: 1px solid var(--border);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-card);
+  box-shadow: var(--glass-highlight);
   padding: var(--space-5);
   min-width: 0;
 }
@@ -149,19 +156,20 @@ button.card {
 }
 a.card:hover,
 button.card:hover {
-  border-color: var(--border-strong);
+  background: var(--glass-hover);
 }
 a.card:active,
 button.card:active {
   transform: scale(0.99);
 }
 
-/* Sous-carte : bloc #2B2B2F à l'intérieur d'une carte. */
+/* Sous-carte : bloc translucide à l'intérieur d'une carte. */
 .tile {
   min-width: 0;
   padding: var(--space-4);
+  border: 1px solid var(--glass-sub-border);
   border-radius: var(--radius-sub);
-  background: var(--surface-2);
+  background: var(--glass-sub-bg);
 }
 a.tile {
   display: block;
@@ -169,7 +177,7 @@ a.tile {
   transition: background var(--dur-fast);
 }
 a.tile:hover {
-  background: var(--surface-3);
+  background: var(--glass-hover);
 }
 
 /* Les stats posées directement sur le fond (grilles de .card) deviennent des sous-cartes groupées. */
@@ -183,12 +191,15 @@ a.tile:hover {
 }
 .stat-group > .card {
   padding: var(--space-4);
-  border: 0;
+  border: 1px solid var(--glass-sub-border);
   border-radius: var(--radius-sub);
-  background: var(--surface-2);
+  background: var(--glass-sub-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
 }
 .stat-group > a.card:hover {
-  background: var(--surface-3);
+  background: var(--glass-hover);
 }
 @media (min-width: 600px) {
   .stat-group.auto {
@@ -243,7 +254,7 @@ a.tile:hover {
   display: none;
 }
 
-/* Variation : le sens favorable reste en couleur de texte (le vert est réservé), le défavorable en rouge. */
+/* Variation : sens favorable en vert, défavorable en rouge vif ; la flèche porte aussi le sens. */
 .delta {
   display: inline-flex;
   align-items: center;
@@ -253,7 +264,7 @@ a.tile:hover {
   color: var(--text-2);
 }
 .delta.good {
-  color: var(--text);
+  color: var(--green-text);
 }
 .delta.bad {
   color: var(--critical-text);
@@ -272,34 +283,53 @@ a.tile:hover {
   font-weight: 600;
   white-space: nowrap;
 }
-.badge.accent,
+/* Badges d'état : la couleur suit le sens (vert terminé, ambre en cours, violet à venir), le texte le dit. */
 .badge.good {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--green-soft);
+  color: var(--green-text);
 }
-.badge.warn {
-  background: var(--warning-soft);
-  color: var(--warning);
+.badge.accent {
+  background: var(--selected-bg);
+  color: var(--text);
+}
+.badge.warn,
+.badge.live {
+  background: var(--amber-soft);
+  color: var(--amber-text);
+}
+.badge.info {
+  background: var(--violet-soft);
+  color: var(--violet-text);
 }
 .badge.bad {
-  background: var(--critical-soft);
-  color: var(--critical-text);
+  background: var(--error-soft);
+  color: var(--error-text);
 }
 
-/* Pastille d'info (chip) : 38px, fond #2B2B2F, icône + texte. */
+/* Pastille d'info (chip) : 38px, verre de sous-carte, icône + texte. */
 .info-chip {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   min-height: var(--chip-h);
   padding: 0 14px;
+  border: 1px solid var(--glass-sub-border);
   border-radius: var(--radius-full);
-  background: var(--surface-2);
+  background: var(--glass-sub-bg);
   color: var(--text);
   font-size: var(--fs-label);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.info-chip.good svg {
+  color: var(--green-text);
+}
+.info-chip.live svg {
+  color: var(--amber);
+}
+.info-chip.info svg {
+  color: var(--violet-text);
 }
 .info-chip svg {
   color: var(--text-2);
@@ -314,8 +344,8 @@ a.tile:hover {
   scrollbar-width: none;
   padding: var(--space-1);
   border-radius: var(--radius-full);
-  background: var(--surface-1);
-  border: 1px solid var(--border);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
 }
 .tabs::-webkit-scrollbar {
   display: none;
@@ -324,7 +354,7 @@ a.tile:hover {
   flex: 1 0 auto;
   min-height: var(--tap);
   padding: 0 var(--space-4);
-  border: 0;
+  border: 1px solid transparent;
   border-radius: var(--radius-full);
   background: none;
   color: var(--text-2);
@@ -339,8 +369,9 @@ a.tile:hover {
   color: var(--text);
 }
 .tab[aria-selected='true'] {
-  background: var(--surface-active);
-  color: #ffffff;
+  border-color: var(--selected-border);
+  background: var(--selected-bg);
+  color: var(--text);
 }
 
 /* Contrôle segmenté (Kg/Lbs, Cm/In, périodes…). */
@@ -348,8 +379,9 @@ a.tile:hover {
   display: inline-flex;
   max-width: 100%;
   padding: var(--space-1);
+  border: 1px solid var(--glass-sub-border);
   border-radius: var(--radius-full);
-  background: var(--surface-2);
+  background: var(--glass-sub-bg);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -361,7 +393,7 @@ a.tile:hover {
   min-height: 40px;
   min-width: 52px;
   padding: 0 var(--space-4);
-  border: 0;
+  border: 1px solid transparent;
   border-radius: var(--radius-full);
   background: none;
   color: var(--text-2);
@@ -376,8 +408,9 @@ a.tile:hover {
   color: var(--text);
 }
 .seg button[aria-pressed='true'] {
-  background: var(--surface-active);
-  color: #ffffff;
+  border-color: var(--selected-border);
+  background: var(--selected-bg);
+  color: var(--text);
 }
 .seg.block {
   display: flex;
@@ -386,7 +419,7 @@ a.tile:hover {
   flex: 1;
 }
 
-/* Pastilles à choix : sélection en vert. */
+/* Pastilles à choix : sélection en rouge (fond translucide + bordure). */
 .chips {
   display: flex;
   gap: var(--space-2);
@@ -409,24 +442,24 @@ a.tile:hover {
   gap: 6px;
   min-height: var(--tap);
   padding: 0 var(--space-4);
-  border: 1px solid transparent;
+  border: 1px solid var(--glass-sub-border);
   border-radius: var(--radius-full);
-  background: var(--surface-2);
+  background: var(--glass-sub-bg);
   color: var(--text);
   font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
   transition:
     background var(--dur-fast),
-    color var(--dur-fast);
+    border-color var(--dur-fast);
 }
 .chip:hover {
-  background: var(--surface-3);
+  background: var(--glass-hover);
 }
 .chip[aria-pressed='true'],
 .chip[aria-checked='true'] {
-  background: var(--accent);
-  color: var(--accent-ink);
+  border-color: var(--selected-border);
+  background: var(--selected-bg);
 }
 
 /* ---- Listes ---- */
@@ -453,7 +486,7 @@ a.tile:hover {
 }
 a.list-item:hover,
 button.list-item:hover {
-  background: var(--surface-2);
+  background: var(--glass-sub-bg);
 }
 .list-item-main {
   display: block;
@@ -492,8 +525,20 @@ button.list-item:hover {
   color: var(--text);
 }
 .list-icon.accent {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--selected-bg);
+  color: var(--text);
+}
+.list-icon.good {
+  background: var(--green-soft);
+  color: var(--green-text);
+}
+.list-icon.live {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.list-icon.info {
+  background: var(--violet-soft);
+  color: var(--violet-text);
 }
 
 /* ---- Tableaux ---- */
@@ -553,12 +598,14 @@ button.list-item:hover {
   width: 100%;
   max-width: 560px;
   max-height: calc(100dvh - 24px - var(--safe-top));
-  border: 1px solid var(--border);
+  border: 1px solid var(--glass-border);
   border-bottom: 0;
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  background: var(--surface-1);
-  box-shadow: var(--shadow);
-  animation: sheet-up 280ms var(--ease-out);
+  background: var(--sheet-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-highlight), var(--glass-raised-shadow);
+  animation: sheet-up var(--dur) var(--ease-out);
 }
 .sheet::before {
   content: '';
@@ -611,7 +658,7 @@ button.list-item:hover {
     padding: var(--space-6);
   }
   .sheet {
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--glass-border);
     border-radius: var(--radius-xl);
     max-height: min(820px, calc(100dvh - 48px));
   }
@@ -647,24 +694,26 @@ button.list-item:hover {
   max-width: 480px;
   min-height: 52px;
   padding: 8px 8px 8px 20px;
-  border: 1px solid var(--bar-border);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-full);
-  background: var(--bar-bg);
-  box-shadow: var(--shadow);
+  background: var(--sheet-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-highlight), var(--glass-raised-shadow);
   font-size: 0.9375rem;
   font-weight: 500;
   pointer-events: auto;
   animation: sheet-up var(--dur) var(--ease-out);
 }
 .toast.error {
-  border-color: var(--critical);
+  border-color: var(--error);
 }
 .toast button {
   min-height: var(--tap);
   padding: 0 var(--space-4);
   border: 0;
   border-radius: var(--radius-full);
-  background: var(--surface-active);
+  background: var(--glass-active);
   color: var(--text);
   font-weight: 700;
 }
@@ -674,9 +723,9 @@ button.list-item:hover {
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-sub);
-  background: var(--surface-1);
+  background: var(--glass-bg);
   font-size: 0.875rem;
   color: var(--text-2);
 }
@@ -719,7 +768,7 @@ button.list-item:hover {
   height: 56px;
   padding: 14px;
   border-radius: var(--radius-full);
-  background: var(--surface-2);
+  background: var(--glass-sub-bg);
   color: var(--text-2);
   margin-bottom: var(--space-2);
 }
@@ -747,18 +796,21 @@ button.list-item:hover {
 .progress {
   height: 8px;
   border-radius: var(--radius-full);
-  background: var(--surface-3);
+  background: var(--glass-hover);
   overflow: hidden;
 }
 .progress > span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent);
+  background: var(--red);
   transition: width 400ms var(--ease-out);
 }
 .progress.over > span {
-  background: var(--warning);
+  background: var(--amber);
+}
+.progress.good > span {
+  background: var(--green);
 }
 .progress.series-1 > span {
   background: var(--series-1);
@@ -782,19 +834,19 @@ button.list-item:hover {
   flex: 1;
   height: 6px;
   border-radius: var(--radius-full);
-  background: var(--surface-3);
+  background: var(--glass-hover);
   transition: background var(--dur) var(--ease-out);
 }
 .segments > span.done {
-  background: var(--accent);
+  background: var(--red);
 }
 .segments > span.current {
-  background: var(--text-2);
+  background: var(--amber);
 }
 
 .skeleton {
   border-radius: var(--radius-sub);
-  background: linear-gradient(90deg, var(--surface-1), var(--surface-2), var(--surface-1));
+  background: linear-gradient(90deg, var(--glass-sub-bg), var(--glass-hover), var(--glass-sub-bg));
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
@@ -863,10 +915,10 @@ button.list-item:hover {
 .chart-tooltip {
   min-width: 132px;
   padding: 12px 14px;
-  border: 1px solid var(--bar-border);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-sub);
-  background: var(--bar-bg);
-  box-shadow: var(--shadow);
+  background: var(--sheet-bg);
+  box-shadow: var(--glass-raised-shadow);
   font-size: var(--fs-label);
 }
 .chart-tooltip .tt-title {
@@ -923,15 +975,15 @@ button.list-item:hover {
   color: var(--text-2);
 }
 .set-index.warmup .set-type {
-  color: var(--warning);
+  color: var(--violet-text);
 }
 .set-input {
   width: 100%;
   height: 48px;
   padding: 0 4px;
-  border: 1px solid transparent;
+  border: 1px solid var(--glass-sub-border);
   border-radius: var(--radius-xs);
-  background: var(--surface-2);
+  background: var(--glass-sub-bg);
   text-align: center;
   font-size: 1.0625rem;
   font-weight: 700;
@@ -942,17 +994,18 @@ button.list-item:hover {
   font-weight: 500;
 }
 .set-input:focus-visible {
-  outline: none;
-  border-color: var(--focus);
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
-/* La série en cours a une bordure verte sur ses champs. */
+/* La série en cours (élément actif) a une bordure ambre sur ses champs. */
 .set-row.current .set-input {
-  border-color: var(--accent);
+  border-color: var(--amber);
+  background: var(--amber-soft);
 }
 .set-row.done .set-input {
   color: var(--text-2);
 }
-/* Bouton de validation rond : vide, puis rempli en vert une fois validé. */
+/* Bouton de validation rond : vide, puis rempli en vert une fois validé (coche visible). */
 .set-check {
   display: grid;
   place-items: center;
@@ -975,9 +1028,9 @@ button.list-item:hover {
   transform: scale(0.92);
 }
 .set-check[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
+  border-color: var(--green-check);
+  background: var(--green-check);
+  color: var(--text);
 }
 .set-more {
   display: grid;
@@ -1005,10 +1058,12 @@ button.list-item:hover {
   min-height: 72px;
   margin: 0 auto;
   padding: var(--space-2);
-  border: 1px solid var(--bar-border);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-full);
-  background: var(--bar-bg);
-  box-shadow: var(--shadow);
+  background: var(--glass-raised-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-highlight), var(--glass-raised-shadow);
   overflow: hidden;
   animation: sheet-up var(--dur) var(--ease-out);
 }
@@ -1017,7 +1072,7 @@ button.list-item:hover {
 }
 .rest-bar .rest-time {
   text-align: center;
-  color: var(--accent);
+  color: var(--amber-text);
   font-size: 1.75rem;
   font-weight: 800;
   line-height: 1;
@@ -1030,18 +1085,18 @@ button.list-item:hover {
 .rest-bar .rest-skip {
   min-height: 56px;
   padding: 0 var(--space-4);
-  background: var(--surface-active);
+  background: var(--glass-active);
   border-color: transparent;
 }
 .rest-bar .rest-add {
   min-height: 56px;
   padding: 0 var(--space-3);
   border-color: transparent;
-  background: var(--surface-active);
+  background: var(--glass-active);
   font-variant-numeric: tabular-nums;
 }
 .rest-bar .rest-pause {
-  background: var(--surface-active);
+  background: var(--glass-active);
 }
 .rest-bar .rest-progress {
   position: absolute;
@@ -1050,13 +1105,13 @@ button.list-item:hover {
   bottom: 0;
   height: 3px;
   border-radius: var(--radius-full);
-  background: var(--surface-3);
+  background: var(--glass-hover);
   overflow: hidden;
 }
 .rest-bar .rest-progress > span {
   display: block;
   height: 100%;
-  background: var(--accent);
+  background: var(--amber);
   transition: width 250ms linear;
 }
 
@@ -1084,14 +1139,14 @@ button.list-item:hover {
   position: absolute;
   inset: auto 0 0 0;
   padding: 18px 10px 8px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
-  color: #fff;
+  background: var(--photo-veil);
+  color: var(--photo-on);
   font-size: var(--fs-small);
   font-weight: 600;
   text-align: left;
 }
 .photo-tile[aria-pressed='true'] {
-  border-color: var(--accent);
+  border-color: var(--red);
 }
 .before-after {
   display: grid;
@@ -1141,7 +1196,7 @@ button.list-item:hover {
   left: var(--split, 50%);
   width: 2px;
   margin-left: -1px;
-  background: #fff;
+  background: var(--photo-on);
   pointer-events: none;
 }
 .slider-compare input[type='range'] {
@@ -1184,8 +1239,9 @@ button.list-item:hover {
   place-items: center;
   width: var(--avatar, 48px);
   height: var(--avatar, 48px);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-full);
-  background: var(--surface-active);
+  background: var(--glass-active);
   color: var(--text);
   font-size: calc(var(--avatar, 48px) * 0.36);
   font-weight: 700;
@@ -1224,21 +1280,22 @@ button.list-item:hover {
   gap: var(--space-3);
   min-height: 116px;
   padding: var(--space-4);
+  border: 1px solid var(--glass-sub-border);
   border-radius: var(--radius-sub);
-  background: var(--surface-2);
+  background: var(--glass-sub-bg);
   color: var(--text);
   font-weight: 700;
   transition: background var(--dur-fast);
 }
 .menu-tile:hover {
-  background: var(--surface-3);
+  background: var(--glass-hover);
 }
 .menu-tile > svg {
   width: 44px;
   height: 44px;
   padding: 11px;
   border-radius: var(--radius-full);
-  background: var(--surface-active);
+  background: var(--glass-active);
 }
 .menu-tile span.small {
   font-weight: 500;
@@ -1262,8 +1319,9 @@ button.list-item:hover {
   gap: 8px;
   min-height: var(--tap);
   padding: 0 var(--space-4);
+  border: 1px solid var(--glass-sub-border);
   border-radius: var(--radius-full);
-  background: var(--surface-2);
+  background: var(--glass-sub-bg);
   color: var(--text-2);
   font-size: var(--fs-label);
   font-weight: 600;
@@ -1273,17 +1331,17 @@ button.list-item:hover {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--green);
 }
 .sync-pill.offline .dot,
 .sync-pill.pending .dot {
-  background: var(--warning);
+  background: var(--amber);
 }
 .sync-pill.error .dot {
-  background: var(--critical);
+  background: var(--error);
 }
 .sync-pill.syncing .dot {
-  background: var(--text-2);
+  background: var(--violet);
   animation: pulse 1s ease-in-out infinite;
 }
 @keyframes pulse {
@@ -1310,10 +1368,10 @@ button.list-item:hover {
   transform: rotate(-90deg);
 }
 .ring .ring-track {
-  stroke: var(--surface-3);
+  stroke: var(--glass-hover);
 }
 .ring .ring-fill {
-  stroke: var(--accent);
+  stroke: var(--red);
   stroke-linecap: round;
   transition: stroke-dashoffset 500ms var(--ease-out);
 }
@@ -1376,8 +1434,9 @@ button.list-item:hover {
   top: 50%;
   height: var(--wheel-row, 56px);
   transform: translateY(-50%);
+  border: 1px solid var(--selected-border);
   border-radius: var(--radius-sub);
-  background: var(--surface-2);
+  background: var(--selected-bg);
   pointer-events: none;
 }
 .wheel-frame .wheel {
@@ -1416,7 +1475,7 @@ button.list-item:hover {
   height: 56px;
   margin-left: -1.5px;
   border-radius: var(--radius-full);
-  background: var(--accent);
+  background: var(--red);
   pointer-events: none;
 }
 .ruler-scroll {
@@ -1457,7 +1516,7 @@ button.list-item:hover {
   height: 20px;
   margin-left: -1px;
   border-radius: 1px;
-  background: var(--surface-3);
+  background: var(--chart-axis);
 }
 .ruler-tick.major::before {
   height: 40px;
@@ -1476,7 +1535,7 @@ button.list-item:hover {
 
 /* ---- Liens ---- */
 .link {
-  color: var(--accent-text);
+  color: var(--text);
   font-weight: 700;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -1500,15 +1559,15 @@ button.list-item:hover {
   display: grid;
   place-items: center;
   padding-bottom: 40vh;
-  background: var(--photo) center / cover no-repeat, var(--surface-1);
-  color: var(--surface-3);
+  background: var(--photo) center / cover no-repeat, var(--glass-bg);
+  color: var(--glass-active);
 }
 /* Voile fonctionnel : garantit la lisibilité du texte posé sur la photo. */
 .welcome-photo::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(22, 22, 23, 0.1) 30%, rgba(22, 22, 23, 0.85) 62%, #161617 100%);
+  background: var(--photo-veil-full);
 }
 .welcome-content {
   position: relative;
@@ -1559,9 +1618,12 @@ button.list-item:hover {
   width: 100%;
   height: 72px;
   padding: 4px;
-  border: 1px solid var(--bar-border);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-full);
-  background: var(--bar-bg);
+  background: var(--glass-raised-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-highlight);
 }
 .slide-cta-label {
   position: absolute;
@@ -1581,8 +1643,9 @@ button.list-item:hover {
   height: 62px;
   border: 0;
   border-radius: var(--radius-full);
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--primary-gradient);
+  box-shadow: var(--primary-highlight);
+  color: var(--on-primary);
   touch-action: none;
   cursor: grab;
   transition: transform var(--dur) var(--ease-out);
@@ -1634,24 +1697,32 @@ button.list-item:hover {
   right: 11px;
   width: 10px;
   height: 10px;
-  border: 2px solid var(--surface-2);
+  border: 2px solid var(--bg-mid);
   border-radius: 50%;
-  background: var(--warning);
+  background: var(--amber);
 }
 .bell-dot.bad {
-  background: var(--critical);
+  background: var(--error);
 }
 
-/* Carte verte « Séance du jour » : la seule surface pleine en accent de l'écran. */
+/* Carte « Séance du jour » : violet quand elle est à venir, ambre quand elle est en cours.
+   Le bouton lecture rond porte l'action principale, donc en rouge. */
 .today-session {
   display: flex;
   align-items: center;
   gap: var(--space-4);
   min-height: 132px;
   padding: var(--space-6);
+  border: 1px solid var(--violet-border);
   border-radius: var(--radius-xl);
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--violet-soft);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-highlight);
+}
+.today-session.live {
+  border-color: var(--amber-border);
+  background: var(--amber-soft);
 }
 .today-session h2 {
   font-size: 1.375rem;
@@ -1659,12 +1730,20 @@ button.list-item:hover {
   line-height: 1.15;
 }
 .today-session-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin-bottom: var(--space-1);
+  color: var(--violet-text);
   font-size: var(--fs-label);
-  font-weight: 600;
+  font-weight: 700;
+}
+.today-session.live .today-session-eyebrow {
+  color: var(--amber-text);
 }
 .today-session-detail {
   margin-top: var(--space-2);
+  color: var(--text-2);
   font-size: var(--fs-label);
   font-weight: 500;
 }
@@ -1676,16 +1755,16 @@ button.list-item:hover {
   height: var(--round-lg);
   padding-left: 3px;
   border-radius: var(--radius-full);
-  background: var(--accent-ink);
-  color: var(--accent);
+  background: var(--primary-gradient);
+  box-shadow: var(--primary-highlight);
+  color: var(--on-primary);
   transition: transform var(--dur-fast) var(--ease-out);
+}
+.today-session-play:hover {
+  background: var(--primary-gradient-hover);
 }
 .today-session-play:active {
   transform: scale(0.94);
-}
-.today-session-play:focus-visible {
-  outline-color: var(--accent-ink);
-  outline-offset: 3px;
 }
 
 /* ---- Détail de la séance ---- */
@@ -1696,8 +1775,16 @@ button.list-item:hover {
   height: min(52vh, 420px);
   border-radius: var(--radius-xl);
   overflow: hidden;
-  background: var(--photo) center / cover no-repeat, var(--surface-1);
-  color: var(--surface-3);
+  background: var(--photo) center / cover no-repeat, var(--glass-bg);
+  color: var(--glass-active);
+}
+/* Voile bas : lecture de la carte superposée. */
+.session-hero::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 0 0;
+  background: var(--photo-veil);
+  pointer-events: none;
 }
 .session-hero-bar {
   position: absolute;
@@ -1708,13 +1795,19 @@ button.list-item:hover {
   justify-content: space-between;
 }
 /* Sur une photo, les boutons ronds gardent un fond opaque pour rester lisibles. */
+.session-hero-bar {
+  z-index: 1;
+}
 .session-hero-bar .btn.icon {
-  background: var(--bar-bg);
-  border: 1px solid var(--bar-border);
+  background: var(--glass-raised-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
 }
 /* La carte grise chevauche le bas de la photo. */
 .session-card {
   position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);

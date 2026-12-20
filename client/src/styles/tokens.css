@@ -125,6 +125,10 @@
   --scrim: rgba(8, 5, 5, 0.66);
   --shadow: var(--glass-raised-shadow);
   --sheet-bg: rgba(34, 18, 17, 0.9); /* panneaux : un peu plus opaques pour les longs formulaires */
+  /* Voiles fonctionnels sur les photos : garantissent la lecture du texte posé dessus. */
+  --photo-veil: linear-gradient(180deg, transparent 0%, rgba(15, 10, 10, 0.82) 100%);
+  --photo-veil-full: linear-gradient(180deg, rgba(15, 10, 10, 0.1) 30%, rgba(15, 10, 10, 0.85) 62%, #0f0a0a 100%);
+  --photo-on: #f5f1f0;
 
   /* ---- Rouge : action principale, sélection, progression, volume ---- */
   --primary: #7a1f18;

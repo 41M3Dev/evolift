@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowUp,
   Bell,
+  CalendarClock,
   Dumbbell,
   Flame,
   Moon,
@@ -15,6 +16,7 @@ import {
   Target,
   Timer,
   Trophy,
+  Zap,
 } from 'lucide-react';
 import { DASHBOARD_WIDGETS, DASHBOARD_WIDGET_LABELS, type DashboardWidget, type PeriodKey } from '@korvyxa/shared';
 import { useAuth } from '../../auth/AuthContext.tsx';
@@ -420,12 +422,16 @@ function TodayStats({ index }: { index: TrainingIndex }) {
   );
 }
 
-/** Carte verte « Séance du jour » avec son bouton lecture rond. */
-function TodaySession(props: { eyebrow: string; title: string; detail: string; to: string; action: string }) {
+/** Carte « Séance du jour » (violet : à venir, ambre : en cours) avec son bouton lecture rond. */
+function TodaySession(props: { eyebrow: string; title: string; detail: string; to: string; action: string; live?: boolean }) {
+  const EyebrowIcon = props.live ? Zap : CalendarClock;
   return (
-    <section className="today-session" aria-label={props.eyebrow}>
+    <section className={`today-session ${props.live ? 'live' : ''}`} aria-label={props.eyebrow}>
       <div className="grow">
-        <p className="today-session-eyebrow">{props.eyebrow}</p>
+        <p className="today-session-eyebrow">
+          <EyebrowIcon size={15} aria-hidden />
+          {props.eyebrow}
+        </p>
         <h2>{props.title}</h2>
         <p className="today-session-detail">{props.detail}</p>
       </div>
@@ -554,7 +560,8 @@ export default function DashboardPage() {
       {inProgress[0] ? (
         <TodaySession
           title={inProgress[0].name}
-          eyebrow="Séance en cours"
+          eyebrow="En cours"
+          live
           detail="Reprenez là où vous en étiez."
           to={`/entrainement/seance/${inProgress[0].id}`}
           action="Reprendre la séance"

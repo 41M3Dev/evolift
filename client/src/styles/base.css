@@ -114,8 +114,8 @@ button {
   z-index: 100;
   padding: 10px 14px;
   border-radius: var(--radius-full);
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--primary);
+  color: var(--on-primary);
   font-weight: 700;
 }
 .skip-link:focus {
@@ -185,7 +185,7 @@ button {
 }
 
 /* ---- Boutons ---- */
-/* Par défaut : pilule secondaire sur fond de sous-carte. Le vert est réservé à .primary. */
+/* Par défaut : pilule secondaire en verre. Le rouge est réservé à .primary. */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -193,9 +193,9 @@ button {
   gap: var(--space-2);
   min-height: var(--tap);
   padding: 0 var(--space-5);
-  border: 1px solid var(--border);
+  border: 1px solid var(--glass-sub-border);
   border-radius: var(--radius-full);
-  background: var(--surface-2);
+  background: var(--glass-sub-bg);
   color: var(--text);
   font-weight: 600;
   font-size: 0.9375rem;
@@ -207,7 +207,7 @@ button {
     opacity var(--dur-fast);
 }
 .btn:hover {
-  background: var(--surface-3);
+  background: var(--glass-hover);
 }
 .btn:active {
   transform: scale(0.97);
@@ -219,25 +219,26 @@ button {
   transform: none;
 }
 
-/* Bouton principal : pilule verte de 58px, texte sombre en 700. */
+/* Bouton principal : pilule rouge de 58px, dégradé vertical discret et reflet interne en haut. */
 .btn.primary {
   min-height: var(--btn-primary-h);
   padding: 0 var(--space-8);
   border-color: transparent;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--primary-gradient);
+  box-shadow: var(--primary-highlight);
+  color: var(--on-primary);
   font-size: 1rem;
   font-weight: 700;
 }
 .btn.primary:hover {
-  background: var(--accent-hover);
+  background: var(--primary-gradient-hover);
 }
 .btn.ghost {
   border-color: transparent;
   background: transparent;
 }
 .btn.ghost:hover {
-  background: var(--surface-2);
+  background: var(--glass-sub-bg);
 }
 .btn.subtle {
   border-color: transparent;
@@ -265,7 +266,7 @@ button {
   width: 100%;
 }
 
-/* Boutons ronds secondaires : 44 à 56px, fond #2B2B2F. */
+/* Boutons ronds secondaires : 44 à 56px, en verre. */
 .btn.icon {
   width: var(--round-sm);
   height: var(--round-sm);
@@ -325,9 +326,9 @@ button {
   width: 100%;
   min-height: 52px;
   padding: 12px 16px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--glass-sub-border);
   border-radius: var(--radius-sub);
-  background: var(--surface-2);
+  background: var(--glass-sub-bg);
   color: var(--text);
   /* 16px minimum empêche iOS de zoomer sur la page au focus. */
   font-size: 1rem;
@@ -349,9 +350,9 @@ button {
 .input:focus-visible,
 .select:focus-visible,
 .textarea:focus-visible {
-  outline: none;
-  border-color: var(--focus);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-color: var(--glass-border);
 }
 .input[aria-invalid='true'],
 .select[aria-invalid='true'],
@@ -438,11 +439,11 @@ input[type='date'].input {
   transition: transform var(--dur) var(--ease-out);
 }
 .switch input:checked {
-  background: var(--accent);
+  background: var(--red);
 }
 .switch input:checked::after {
   transform: translateX(20px);
-  background: var(--accent-ink);
+  background: var(--text);
 }
 
 /* Sélecteur de note de 1 à 5 */
@@ -463,9 +464,9 @@ input[type='date'].input {
     border-color var(--dur-fast);
 }
 .score button[aria-pressed='true'] {
-  border-color: transparent;
-  background: var(--accent);
-  color: var(--accent-ink);
+  border-color: var(--selected-border);
+  background: var(--selected-bg);
+  color: var(--text);
 }
 .score-scale {
   display: flex;
