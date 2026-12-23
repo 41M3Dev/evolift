@@ -1081,6 +1081,47 @@ button.list-item:hover {
 .set-row.done .set-input {
   color: var(--text-2);
 }
+/* Filtre Programme de l'historique : le bouton Réinitialiser s'aligne sur la liste déroulante, pas sur son libellé. */
+.history-program {
+  align-items: flex-end;
+}
+.history-program > .btn {
+  flex: none;
+  min-height: 52px;
+}
+
+/* Valeurs récentes en un tap, sous la prochaine série : pastilles de 44px qui passent à la ligne au lieu de couper
+   leur texte. Décalées de la colonne « Série » pour rester sous les champs de saisie. */
+.recent-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: 50px;
+}
+.recent-label {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.recent-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chip.recent-chip {
+  min-width: var(--tap);
+  padding-inline: var(--space-3);
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 374px) {
+  .recent-values {
+    padding-left: 0;
+  }
+}
 /* Bouton de validation rond : vide, puis rempli en vert une fois validé (coche visible). */
 .set-check {
   display: grid;

@@ -47,8 +47,8 @@ describe('sauvegarde et restauration', () => {
     expect(() => parseBackup('{"app":"korvyxa","formatVersion":1,"tables":{"users":[]}}')).toThrow(/Table inconnue/);
   });
 
-  it('attribue de nouveaux identifiants et réécrit les références', () => {
-    const plan = planImport(parseBackup(JSON.stringify(backup)), () => new Set());
+  it('attribue de nouveaux identifiants et réécrit les références', async () => {
+    const plan = await planImport(parseBackup(JSON.stringify(backup)), () => new Set());
     const byTable = (t: string) => plan.rows.filter((r) => r.table === t).map((r) => r.row);
     const [workout] = byTable('workouts');
     const [exerciseRow] = byTable('exercises');
@@ -64,9 +64,26 @@ describe('sauvegarde et restauration', () => {
     expect(order.indexOf('exercises')).toBeLessThan(order.indexOf('workout_exercises'));
   });
 
-  it('conserve les identifiants déjà présents sur l’appareil (restauration de son propre compte)', () => {
-    const plan = planImport(parseBackup(JSON.stringify(backup)), (t) => (t === 'workouts' ? new Set([ID(2)]) : new Set()));
+  it('conserve les identifiants déjà présents sur l’appareil (restauration de son propre compte)', async () => {
+    const plan = await planImport(parseBackup(JSON.stringify(backup)), (t) => (t === 'workouts' ? new Set([ID(2)]) : new Set()));
     expect(plan.rows.find((r) => r.table === 'workouts')!.row.id).toBe(ID(2));
+  });
+
+  it('redonne les mêmes identifiants quand on réimporte le même fichier (pas de doublons)', async () => {
+    const file = parseBackup(JSON.stringify(backup));
+    const first = await planImport(file, () => new Set(), 'compte-a');
+    const ids = (plan: typeof first) => plan.rows.map((r) => `${r.table}:${r.row.id}`);
+    const existing = new Map<string, Set<string>>();
+    for (const { table, row } of first.rows) existing.set(table, (existing.get(table) ?? new Set()).add(row.id));
+    // Deuxième import, après le premier : les lignes existent déjà et sont mises à jour sur place.
+    const second = await planImport(file, (t) => existing.get(t) ?? new Set(), 'compte-a');
+    expect(ids(second)).toEqual(ids(first));
+    const [workout] = second.rows.filter((r) => r.table === 'workouts');
+    const [item] = second.rows.filter((r) => r.table === 'workout_exercises');
+    expect(item!.row.workoutId).toBe(workout!.row.id);
+    // Un autre compte qui importe le même fichier obtient d'autres identifiants (ids uniques sur tout le serveur).
+    const other = await planImport(file, () => new Set(), 'compte-b');
+    expect(other.rows.find((r) => r.table === 'workouts')!.row.id).not.toBe(workout!.row.id);
   });
 
   it('produit une sauvegarde sans métadonnées propres à l’appareil', () => {

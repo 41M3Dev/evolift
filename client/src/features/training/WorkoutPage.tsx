@@ -36,17 +36,22 @@ import {
   RECORD_UNITS,
   entryMetrics,
   previousEntry,
+  recentValues,
   recordsOfWorkout,
   workoutMetrics,
   type SessionEntry,
+  type SetValueField,
 } from '../../domain/training.ts';
 import { formatRelativeDay } from '../../lib/dates.ts';
 import { formatClock, formatNumber, formatVolume } from '../../lib/format.ts';
 import { restTimer } from '../../lib/restTimer.ts';
-import { addExerciseToWorkout, addSet, duplicateWorkout, finishWorkout, moveExercise, saveAsTemplate } from './actions.ts';
+import { addExerciseToWorkout, addSet, countUncheckedFilled, duplicateWorkout, finishWorkout, moveExercise, saveAsTemplate } from './actions.ts';
 import { ExercisePicker } from './ExercisePicker.tsx';
 
-type SetField = 'weightKg' | 'reps' | 'durationSec' | 'distanceM';
+type SetField = SetValueField;
+
+/** Valeurs récentes proposées pour chaque champ d'un exercice. */
+type RecentByField = Partial<Record<SetField, number[]>>;
 
 const COLUMNS: Record<TrackingMode, Array<{ field: SetField; label: string }>> = {
   weight_reps: [
@@ -72,6 +77,48 @@ export function describeSet(set: LocalRow<'workout_sets'>, mode: TrackingMode): 
   if ((mode === 'duration' || mode === 'weight_duration') && set.durationSec != null) parts.push(formatClock(set.durationSec));
   if (mode === 'weight_distance' && set.distanceM != null) parts.push(`${formatNumber(set.distanceM, 0)} m`);
   return parts.join(' × ') || '—';
+}
+
+/** Texte d'une valeur récente, au format de saisie de l'app (virgule décimale, mm:ss). */
+function formatRecent(field: SetField, value: number): string {
+  if (field === 'weightKg') return `${formatNumber(value, 2)} kg`;
+  if (field === 'reps') return `${value} reps`;
+  if (field === 'durationSec') return formatClock(value);
+  return `${formatNumber(value, 0)} m`;
+}
+
+const FIELD_NAMES: Record<SetField, string> = { weightKg: 'charge', reps: 'répétitions', durationSec: 'durée', distanceM: 'distance' };
+
+/**
+ * Valeurs récentes en un tap sous la prochaine série à faire : toucher une pastille remplit le champ. Affichées sous
+ * une seule série (la première non cochée), pour ne pas surcharger l'écran ni décaler la saisie au focus.
+ */
+function RecentValues(props: { set: LocalRow<'workout_sets'>; index: number; mode: TrackingMode; recent: RecentByField }) {
+  const groups = COLUMNS[props.mode]
+    .map(({ field }) => ({ field, values: props.recent[field] ?? [] }))
+    .filter((g) => g.values.length > 0);
+  if (groups.length === 0) return null;
+  return (
+    <div className="recent-values">
+      <span className="recent-label">Récent</span>
+      {groups.map(({ field, values }) => (
+        <div key={field} className="recent-group" role="group" aria-label={`Valeurs récentes : ${FIELD_NAMES[field]}`}>
+          {values.map((value) => (
+            <button
+              key={value}
+              type="button"
+              className="chip recent-chip"
+              aria-pressed={props.set[field] === value}
+              aria-label={`Série ${props.index + 1} : ${FIELD_NAMES[field]} ${formatRecent(field, value)}`}
+              onClick={() => void patchRow('workout_sets', props.set.id, { [field]: value })}
+            >
+              {formatRecent(field, value)}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function SetRow(props: {
@@ -159,6 +206,8 @@ function ExerciseBlock(props: {
   editable: boolean;
   /** Exercice en cours de la séance : carte ambre et série active repérée. */
   live?: boolean;
+  /** Valeurs récentes de l'exercice, par champ. */
+  recent: RecentByField;
 }) {
   const { entry, previous } = props;
   const confirm = useConfirm();
@@ -171,6 +220,8 @@ function ExerciseBlock(props: {
   const restSec = entry.item.restSec ?? props.defaultRest;
   const prevSets = previous?.workSets ?? [];
   const currentSetId = props.live ? entry.sets.find((s) => !s.completed)?.id : undefined;
+  // Pastilles de valeurs récentes : sous la prochaine série à faire de chaque exercice.
+  const recentSetId = props.editable ? entry.sets.find((s) => !s.completed)?.id : undefined;
   const note = entry.item.notes || entry.exercise.notes;
 
   const removeExercise = async () => {
@@ -219,17 +270,19 @@ function ExerciseBlock(props: {
           <span>OK</span>
         </div>
         {entry.sets.map((set, i) => (
-          <SetRow
-            key={set.id}
-            set={set}
-            index={i}
-            mode={mode}
-            previous={prevSets[i]}
-            editable={props.editable}
-            restSec={restSec}
-            current={set.id === currentSetId}
-            onMore={() => setSetMenuFor(set)}
-          />
+          <div key={set.id} className="stack tight">
+            <SetRow
+              set={set}
+              index={i}
+              mode={mode}
+              previous={prevSets[i]}
+              editable={props.editable}
+              restSec={restSec}
+              current={set.id === currentSetId}
+              onMore={() => setSetMenuFor(set)}
+            />
+            {set.id === recentSetId && <RecentValues set={set} index={i} mode={mode} recent={props.recent} />}
+          </div>
         ))}
         {entry.sets.length === 0 && <p className="small secondary">Aucune série.</p>}
         <div className="spread">
@@ -389,6 +442,14 @@ export default function WorkoutPage() {
   const [editing, setEditing] = useState(false);
   const [templating, setTemplating] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  /** Choix demandé à la fin quand des séries remplies ne sont pas cochées : valider, supprimer ou annuler (null). */
+  const [filledPrompt, setFilledPrompt] = useState<{ count: number; resolve: (choice: 'validate' | 'delete' | null) => void } | null>(null);
+  const askFilled = (count: number) =>
+    new Promise<'validate' | 'delete' | null>((resolve) => setFilledPrompt({ count, resolve }));
+  const answerFilled = (choice: 'validate' | 'delete' | null) => {
+    filledPrompt?.resolve(choice);
+    setFilledPrompt(null);
+  };
 
   const entries = useMemo(() => (index && id ? (index.byWorkout.get(id) ?? []) : []), [index, id]);
   const inProgressStatus = workout?.status === 'in_progress';
@@ -448,6 +509,9 @@ export default function WorkoutPage() {
         onMove={(direction) => void moveExercise(entries, i, direction)}
         editable
         live={inProgress && i === currentIndex}
+        recent={Object.fromEntries(
+          COLUMNS[entry.exercise.trackingMode].map(({ field }) => [field, recentValues(index, entry.exercise.id, field, workout)]),
+        )}
       />
       {inProgress && i === currentIndex && <NextUp entry={entries[i + 1] ?? null} />}
     </div>
@@ -475,19 +539,19 @@ export default function WorkoutPage() {
           submitLabel="Terminer"
           onCancel={() => setFinishing(false)}
           onSubmit={async (values) => {
-            const unchecked = entries.reduce((n, e) => n + e.sets.filter((s) => !s.completed).length, 0);
-            if (unchecked > 0) {
-              const ok = await confirm({
-                title: `${unchecked} série${unchecked > 1 ? 's' : ''} non validée${unchecked > 1 ? 's' : ''}`,
-                message: 'Les séries non cochées seront supprimées : elles ne comptent pas dans vos statistiques.',
-                confirmLabel: 'Terminer quand même',
-              });
-              if (!ok) return;
+            // Séries vides non cochées : supprimées sans demander. Séries remplies non cochées : on demande.
+            const filled = countUncheckedFilled(entries);
+            let uncheckedFilled: 'validate' | 'delete' = 'delete';
+            if (filled > 0) {
+              const choice = await askFilled(filled);
+              if (!choice) return; // Annulé : on reste dans la séance.
+              uncheckedFilled = choice;
             }
             await finishWorkout(workout, entries, {
               durationMin: (values.durationMin as number | null) ?? null,
               rpe: (values.rpe as number | null) ?? null,
               notes: (values.notes as string) ?? '',
+              uncheckedFilled,
             });
             restTimer.stop();
             setFinishing(false);
@@ -496,10 +560,39 @@ export default function WorkoutPage() {
         >
           {() => (
             <p className="small muted">
-              Les séries non validées seront retirées. Les statistiques ne prennent en compte que les séries cochées hors échauffement.
+              Les séries vides non cochées seront retirées. Les statistiques ne prennent en compte que les séries cochées hors échauffement.
             </p>
           )}
         </EntityForm>
+      </Sheet>
+
+      <Sheet
+        open={filledPrompt !== null}
+        onClose={() => answerFilled(null)}
+        title={
+          filledPrompt
+            ? filledPrompt.count > 1
+              ? `${filledPrompt.count} séries remplies ne sont pas cochées.`
+              : '1 série remplie n’est pas cochée.'
+            : ''
+        }
+      >
+        <div className="stack">
+          <p className="secondary">
+            Les valider les compte dans vos statistiques. Les supprimer les retire de la séance, comme les séries vides.
+          </p>
+          <div className="stack tight">
+            <button type="button" className="btn primary block" onClick={() => answerFilled('validate')}>
+              <Check size={18} aria-hidden /> Les valider
+            </button>
+            <button type="button" className="btn danger block" onClick={() => answerFilled('delete')}>
+              <Trash2 size={18} aria-hidden /> Les supprimer
+            </button>
+            <button type="button" className="btn subtle block" onClick={() => answerFilled(null)}>
+              Annuler
+            </button>
+          </div>
+        </div>
       </Sheet>
 
       <Sheet open={editing} onClose={() => setEditing(false)} title="Informations de la séance">

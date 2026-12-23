@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { zipSync, strToU8 } from 'fflate';
-import { CloudOff, Download, FileJson, FileSpreadsheet, RefreshCw, TriangleAlert, Upload } from 'lucide-react';
+import { CloudOff, Download, FileJson, FileSpreadsheet, RefreshCw, ShieldAlert, ShieldCheck, TriangleAlert, Upload } from 'lucide-react';
 import { TABLES, TABLE_NAMES, type TableName } from '@korvyxa/shared';
 import { useAuth } from '../../auth/AuthContext.tsx';
 import { useConfirm, useToast } from '../../components/Toast.tsx';
@@ -13,6 +13,7 @@ import { CSV_IMPORTABLE, ImportError, buildBackup, csvToRows, parseBackup, planI
 import { formatDateTime, today } from '../../lib/dates.ts';
 import { downloadFile } from '../../lib/csv.ts';
 import { formatNumber } from '../../lib/format.ts';
+import { ensurePersistentStorage, isStoragePersisted } from '../../lib/storage.ts';
 
 const TABS = [
   { value: 'export', label: 'Exporter' },
@@ -24,6 +25,38 @@ async function readAll(): Promise<Record<TableName, AnyRow[]>> {
   const out = {} as Record<TableName, AnyRow[]>;
   for (const table of TABLE_NAMES) out[table] = await db().anyRows(table).toArray();
   return out;
+}
+
+/** État du stockage persistant de l'appareil : lecture seule, la demande est faite au démarrage de l'app. */
+function StorageStatus() {
+  const [persisted, setPersisted] = useState<boolean | null>(null);
+  useEffect(() => {
+    let alive = true;
+    // Attendre la demande faite au démarrage, puis lire l'état sans redemander.
+    void ensurePersistentStorage()
+      .then(() => isStoragePersisted())
+      .then((value) => alive && setPersisted(value));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (persisted === null) return null;
+  return persisted ? (
+    <div className="banner" role="status">
+      <ShieldCheck size={18} aria-hidden />
+      <span>
+        <strong>Stockage protégé</strong> : le navigateur ne supprimera pas les données de cet appareil pour libérer de l’espace.
+      </span>
+    </div>
+  ) : (
+    <div className="banner warn" role="status">
+      <ShieldAlert size={18} aria-hidden />
+      <span>
+        <strong>Stockage non protégé</strong> : le navigateur peut effacer les données de cet appareil s’il manque d’espace.
+        Exportez régulièrement une sauvegarde JSON.
+      </span>
+    </div>
+  );
 }
 
 function ExportTab() {
@@ -57,6 +90,7 @@ function ExportTab() {
 
   return (
     <div className="stack">
+      <StorageStatus />
       <p className="secondary small">
         Vos données vous appartiennent. Les exports sont générés sur cet appareil, y compris hors ligne, à partir de la copie
         locale (modifications non encore synchronisées comprises).
@@ -119,6 +153,7 @@ function PlanSummary({ plan }: { plan: ImportPlan }) {
 }
 
 function ImportTab() {
+  const { user } = useAuth();
   const toast = useToast();
   const confirm = useConfirm();
   const { update } = useSettings();
@@ -132,7 +167,8 @@ function ImportTab() {
   const prepare = async (backup: Backup) => {
     const ids = new Map<TableName, Set<string>>();
     for (const t of TABLE_NAMES) ids.set(t, new Set((await db().anyRows(t).toCollection().primaryKeys()) as string[]));
-    setPlan(planImport(backup, (t) => ids.get(t)!));
+    // Identifiants dérivés propres au compte : réimporter le même fichier met à jour au lieu de dupliquer.
+    setPlan(await planImport(backup, (t) => ids.get(t)!, user?.id ?? 'local'));
   };
 
   const onFile = async (file: File | undefined, kind: 'json' | 'csv') => {

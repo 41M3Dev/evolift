@@ -8,9 +8,44 @@ export interface RestState {
   pausedMs: number | null;
 }
 
-let state: RestState | null = null;
+const STORAGE_KEY = 'korvyxa.restTimer';
+
+/** Relit le minuteur sauvegardé (rechargement de la page) s'il n'est pas déjà terminé. */
+function load(now = Date.now()): RestState | null {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as Partial<RestState>;
+    const valid =
+      typeof saved.endsAt === 'number' &&
+      typeof saved.totalSec === 'number' &&
+      saved.totalSec > 0 &&
+      (saved.pausedMs === null || (typeof saved.pausedMs === 'number' && saved.pausedMs > 0));
+    if (!valid) return null;
+    const rest = saved as RestState;
+    // En pause, le temps restant est figé ; sinon, l'heure de fin ne doit pas être dépassée.
+    return rest.pausedMs != null || rest.endsAt > now ? rest : null;
+  } catch {
+    return null;
+  }
+}
+
+function save(rest: RestState | null): void {
+  try {
+    if (rest) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(rest));
+    else sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Stockage indisponible ou plein : le minuteur continue en mémoire.
+  }
+}
+
+let state: RestState | null = typeof window === 'undefined' ? null : load();
 const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
+/** Chaque changement est sauvegardé pour survivre à un rechargement, puis signalé aux écrans abonnés. */
+const emit = () => {
+  save(state);
+  listeners.forEach((l) => l());
+};
 
 /** Millisecondes restantes, en tenant compte d'une éventuelle pause. */
 export function remainingMs(rest: RestState, now = Date.now()): number {

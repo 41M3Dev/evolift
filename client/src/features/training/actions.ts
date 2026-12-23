@@ -2,7 +2,7 @@
 import type { WorkoutCategory } from '@korvyxa/shared';
 import { db, type LocalRow } from '../../db/db.ts';
 import { removeRow, saveMany, saveRow, type Batch } from '../../db/repo.ts';
-import { buildTrainingIndex, previousEntry, type SessionEntry, type TrainingIndex } from '../../domain/training.ts';
+import { buildTrainingIndex, isSetFilled, previousEntry, type SessionEntry, type TrainingIndex } from '../../domain/training.ts';
 import { today } from '../../lib/dates.ts';
 import { newId } from '../../lib/id.ts';
 
@@ -180,21 +180,39 @@ export interface FinishOptions {
   durationMin: number | null;
   rpe: number | null;
   notes: string;
+  /**
+   * Séries non cochées mais remplies : `validate` les coche et les garde, `delete` (par défaut) les supprime.
+   * Les séries non cochées et vides sont toujours supprimées.
+   */
+  uncheckedFilled?: 'validate' | 'delete';
 }
 
-/** Marque la séance comme terminée et supprime les séries jamais cochées. */
+/** Nombre de séries non cochées qui contiennent une valeur saisie, à signaler avant de terminer la séance. */
+export function countUncheckedFilled(entries: SessionEntry[]): number {
+  return entries.reduce((n, entry) => n + entry.sets.filter((set) => !set.completed && isSetFilled(set)).length, 0);
+}
+
+/** Marque la séance comme terminée : les séries non cochées sont supprimées, ou validées si remplies et demandé. */
 export async function finishWorkout(workout: LocalRow<'workouts'>, entries: SessionEntry[], options: FinishOptions): Promise<void> {
-  for (const entry of entries) {
-    for (const set of entry.sets) if (!set.completed) await removeRow('workout_sets', set.id);
-  }
-  await saveRow('workouts', {
-    ...workout,
-    status: 'completed',
-    endedAt: workout.startedAt ? (workout.endedAt ?? new Date().toISOString()) : null,
-    durationMin: options.durationMin,
-    rpe: options.rpe,
-    notes: options.notes,
-  });
+  const unchecked = entries.flatMap((entry) => entry.sets.filter((set) => !set.completed));
+  const validated = options.uncheckedFilled === 'validate' ? unchecked.filter(isSetFilled) : [];
+  const kept = new Set(validated.map((set) => set.id));
+  for (const set of unchecked) if (!kept.has(set.id)) await removeRow('workout_sets', set.id);
+  // Séries validées et séance terminée dans la même transaction.
+  await saveMany([
+    ...validated.map((set) => ({ table: 'workout_sets' as const, row: { ...set, completed: true } })),
+    {
+      table: 'workouts',
+      row: {
+        ...workout,
+        status: 'completed',
+        endedAt: workout.startedAt ? (workout.endedAt ?? new Date().toISOString()) : null,
+        durationMin: options.durationMin,
+        rpe: options.rpe,
+        notes: options.notes,
+      },
+    },
+  ]);
 }
 
 /** Enregistre la structure d'une séance comme modèle réutilisable. Renvoie l'id du modèle. */
