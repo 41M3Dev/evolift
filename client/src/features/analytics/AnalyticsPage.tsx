@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { ChartColumn, Check, CircleHelp, Info, Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { MUSCLE_GROUP_LABELS, type MuscleGroup } from '@korvyxa/shared';
 import { BarsChart, ChartCard, SERIES_COLORS, TimeChart } from '../../components/charts.tsx';
 import { PeriodPicker, usePeriodState } from '../../components/PeriodPicker.tsx';
-import { Card, Delta, Empty, Loading, Page, useTabParam } from '../../components/ui.tsx';
+import { Card, Delta, Empty, Loading, Page, useSessionState, useTabParam } from '../../components/ui.tsx';
 import { useRows, useTraining } from '../../db/hooks.ts';
 import { series as bodySeries } from '../../domain/body.ts';
 import { GAP_THRESHOLD_DAYS, comparePeriods, regularity, type AllData, type ComparisonRow } from '../../domain/insights.ts';
@@ -42,9 +42,9 @@ function formatValue(row: ComparisonRow, value: number | null): string {
 }
 
 function PeriodsTab({ data }: { data: AllData }) {
-  const current = usePeriodState('30d');
-  const [mode, setMode] = useState<'previous' | 'custom'>('previous');
-  const [other, setOther] = useState<Period>(() => previousPeriod(current.period));
+  const current = usePeriodState('30d', 'analyses.periodes');
+  const [mode, setMode] = useSessionState<'previous' | 'custom'>('analyses.periodes.reference', 'previous');
+  const [other, setOther] = useSessionState<Period>('analyses.periodes.dates', () => previousPeriod(current.period));
   const reference = mode === 'previous' ? previousPeriod(current.period) : other;
   const rows = comparePeriods(data, reference, current.period);
   const groups = groupBy(rows, (r) => r.group);
@@ -117,7 +117,7 @@ function PeriodsTab({ data }: { data: AllData }) {
 }
 
 function TrainingTab({ data }: { data: AllData }) {
-  const period = usePeriodState('3m');
+  const period = usePeriodState('3m', 'analyses.entrainement');
   const index = data.training;
   const workouts = index.completed.filter((w) => inPeriod(w.date, period.period));
   const bucket = bucketFor(period.period);
@@ -220,7 +220,7 @@ function TrainingTab({ data }: { data: AllData }) {
 const TREND_ICONS = { progress: TrendingUp, plateau: Minus, regress: TrendingDown, insufficient: CircleHelp } as const;
 
 function RegularityTab({ data }: { data: AllData }) {
-  const period = usePeriodState('6m');
+  const period = usePeriodState('6m', 'analyses.regularite');
   const reg = regularity(data, period.period, today());
   const weeks = reg.weeks.map((w) => ({ label: formatDay(w.start), sessions: w.sessions }));
   return (
@@ -280,7 +280,7 @@ function RegularityTab({ data }: { data: AllData }) {
 }
 
 function PhysicalTab({ data }: { data: AllData }) {
-  const period = usePeriodState('6m');
+  const period = usePeriodState('6m', 'analyses.physique');
   const weight = bodySeries(data.measurements, 'weightKg', period.period);
   const fat = bodySeries(data.measurements, 'bodyFatPct', period.period);
   const index = data.training;

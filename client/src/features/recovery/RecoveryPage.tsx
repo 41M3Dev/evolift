@@ -5,7 +5,7 @@ import { ChartCard, SERIES_COLORS, ScatterPlot, TimeChart } from '../../componen
 import { EntityForm, type FieldDef } from '../../components/EntityForm.tsx';
 import { PeriodPicker, usePeriodState } from '../../components/PeriodPicker.tsx';
 import { useConfirm } from '../../components/Toast.tsx';
-import { Card, Chips, Empty, Loading, Page, Sheet, useTabParam } from '../../components/ui.tsx';
+import { Card, Chips, Empty, Loading, Page, Sheet, useSessionState, useTabParam } from '../../components/ui.tsx';
 import { useRows, useTraining } from '../../db/hooks.ts';
 import { removeRow, saveRow } from '../../db/repo.ts';
 import {
@@ -121,7 +121,7 @@ function JournalTab({ logs, onEdit }: { logs: RecoveryLog[]; onEdit: (row: Recov
 }
 
 function TrendsTab({ logs }: { logs: RecoveryLog[] }) {
-  const period = usePeriodState('30d');
+  const period = usePeriodState('30d', 'recuperation.tendances');
   const inRange = sortLogs(logs).filter((l) => inPeriod(l.date, period.period));
   const summary = recoverySummary(logs, period.period);
   const sleep = inRange.filter((l) => l.sleepMin != null);
@@ -216,7 +216,7 @@ const CORRELATION_OPTIONS = [
 
 function PerformanceTab({ logs }: { logs: RecoveryLog[] }) {
   const index = useTraining();
-  const [measure, setMeasure] = useState('sleep');
+  const [measure, setMeasure] = useSessionState('recuperation.lien.mesure', 'sleep');
   const correlation = useMemo(() => {
     if (!index) return null;
     const pick = (l: RecoveryLog) =>

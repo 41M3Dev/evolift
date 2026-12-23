@@ -13,7 +13,7 @@ import { BarsChart, ChartCard, SERIES_COLORS, TimeChart } from '../../components
 import { EntityForm, type FieldDef, type Values } from '../../components/EntityForm.tsx';
 import { PeriodPicker, usePeriodState } from '../../components/PeriodPicker.tsx';
 import { useConfirm } from '../../components/Toast.tsx';
-import { Card, Chips, Delta, Empty, Loading, Page, Sheet, useTabParam } from '../../components/ui.tsx';
+import { Card, Chips, Delta, Empty, Loading, Page, Sheet, useSessionState, useTabParam } from '../../components/ui.tsx';
 import type { LocalRow } from '../../db/db.ts';
 import { useRows, useSettings } from '../../db/hooks.ts';
 import { removeRow, saveRow } from '../../db/repo.ts';
@@ -120,7 +120,7 @@ export function ActivitySheet(props: { open: boolean; onClose: () => void; row: 
 }
 
 function ActivitiesTab({ rows, onEdit }: { rows: CardioActivity[]; onEdit: (row: CardioActivity) => void }) {
-  const [type, setType] = useState<'all' | CardioType>('all');
+  const [type, setType] = useSessionState<'all' | CardioType>('cardio.activites.type', 'all');
   const [limit, setLimit] = useState(40);
   const list = sortActivities(rows)
     .reverse()
@@ -177,13 +177,13 @@ function ActivitiesTab({ rows, onEdit }: { rows: CardioActivity[]; onEdit: (row:
 }
 
 function StatsTab({ rows }: { rows: CardioActivity[] }) {
-  const period = usePeriodState('3m');
+  const period = usePeriodState('3m', 'cardio.statistiques');
   const keys = useMemo(() => {
     const seen = new Map<string, string>();
     for (const r of rows) seen.set(activityKey(r), activityLabel(r));
     return [...seen.entries()].map(([value, label]) => ({ value, label }));
   }, [rows]);
-  const [key, setKey] = useState('all');
+  const [key, setKey] = useSessionState('cardio.statistiques.activite', 'all');
   const selected = rows.filter((r) => key === 'all' || activityKey(r) === key);
   const inRange = sortActivities(selected).filter((r) => inPeriod(r.date, period.period));
   const summary = cardioSummary(inRange);

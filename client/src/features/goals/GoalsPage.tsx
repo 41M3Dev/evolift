@@ -4,7 +4,7 @@ import { GOAL_STATUSES, GOAL_STATUS_LABELS, GOAL_TYPES, GOAL_TYPE_LABELS, type G
 import { ChartCard, SERIES_COLORS, TimeChart } from '../../components/charts.tsx';
 import { EntityForm, type FieldDef, type Values } from '../../components/EntityForm.tsx';
 import { useConfirm, useToast } from '../../components/Toast.tsx';
-import { Card, Chips, Empty, Loading, Page, Progress, Sheet } from '../../components/ui.tsx';
+import { Card, Chips, Empty, Loading, Page, Progress, Sheet, useSessionState } from '../../components/ui.tsx';
 import { useRows, useSettings, useTraining } from '../../db/hooks.ts';
 import { removeRow, saveRow } from '../../db/repo.ts';
 import {
@@ -294,7 +294,7 @@ function GoalDetail({ goal, progress, onEdit, onClose }: { goal: Goal; progress:
 export default function GoalsPage() {
   const goals = useRows('goals');
   const sources = useGoalSources();
-  const [filter, setFilter] = useState<'active' | 'achieved' | 'abandoned' | 'all'>('active');
+  const [filter, setFilter] = useSessionState<'active' | 'achieved' | 'abandoned' | 'all'>('objectifs.statut', 'active');
   const [editing, setEditing] = useState<Goal | 'new' | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
 

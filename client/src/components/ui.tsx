@@ -1,5 +1,5 @@
 // Briques de présentation partagées par tous les écrans.
-import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, Minus, X } from 'lucide-react';
@@ -253,6 +253,38 @@ export function Tabs<V extends string>(props: { tabs: Option<V>[]; value: V; onC
       ))}
     </div>
   );
+}
+
+/**
+ * État d'interface (filtre, recherche, période) conservé le temps de la session de l'onglet du navigateur : il
+ * survit au départ vers un autre écran et au retour. Sans `key`, se comporte comme useState.
+ */
+export function useSessionState<T>(key: string | undefined, initial: T | (() => T)): [T, (value: T) => void] {
+  const storageKey = key ? `korvyxa.ui.${key}` : null;
+  const [value, setValue] = useState<T>(() => {
+    if (storageKey) {
+      try {
+        const raw = sessionStorage.getItem(storageKey);
+        if (raw !== null) return JSON.parse(raw) as T;
+      } catch {
+        // Stockage indisponible (navigation privée stricte) : valeur par défaut.
+      }
+    }
+    return typeof initial === 'function' ? (initial as () => T)() : initial;
+  });
+  const set = useCallback(
+    (next: T) => {
+      setValue(next);
+      if (!storageKey) return;
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // Quota dépassé ou stockage indisponible : l'état reste en mémoire.
+      }
+    },
+    [storageKey],
+  );
+  return [value, set];
 }
 
 /** État de l'onglet stocké dans l'URL (?onglet=…) pour que les onglets aient un lien direct et survivent à un rechargement. */

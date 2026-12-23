@@ -6,7 +6,7 @@ import { ChartCard, SERIES_COLORS, TimeChart } from '../../components/charts.tsx
 import { EntityForm, type FieldDef, type Values } from '../../components/EntityForm.tsx';
 import { PeriodPicker, usePeriodState } from '../../components/PeriodPicker.tsx';
 import { useConfirm, useToast } from '../../components/Toast.tsx';
-import { Card, Chips, Delta, Empty, Loading, Page, Sheet, useTabParam } from '../../components/ui.tsx';
+import { Card, Chips, Delta, Empty, Loading, Page, Sheet, useSessionState, useTabParam } from '../../components/ui.tsx';
 import type { LocalRow } from '../../db/db.ts';
 import { useRows, useSettings } from '../../db/hooks.ts';
 import { removeRow, saveRow } from '../../db/repo.ts';
@@ -153,9 +153,9 @@ function MeasuresTab({ rows, fields, onEdit }: { rows: Measurement[]; fields: Fi
 }
 
 function EvolutionTab({ rows, fields }: { rows: Measurement[]; fields: FieldInfo[] }) {
-  const period = usePeriodState('3m');
+  const period = usePeriodState('3m', 'corps.evolution');
   const available = fields.filter((f) => series(rows, f.key).length > 0);
-  const [field, setField] = useState(available[0]?.key ?? 'weightKg');
+  const [field, setField] = useSessionState<string>('corps.evolution.mesure', available[0]?.key ?? 'weightKg');
   const info = fields.find((f) => f.key === field) ?? fields[0]!;
   const points = series(rows, field, period.period);
   const change = changeOver(rows, field, period.period);
@@ -303,7 +303,7 @@ function PhotosTab() {
   const [pose, setPose] = useState<PhotoPose>('front');
   const [date, setDate] = useState(today());
   const [busy, setBusy] = useState(false);
-  const [filter, setFilter] = useState<'all' | PhotoPose>('all');
+  const [filter, setFilter] = useSessionState<'all' | PhotoPose>('corps.photos.pose', 'all');
   const [selected, setSelected] = useState<string[]>([]);
   const [split, setSplit] = useState(50);
   const [viewing, setViewing] = useState<LocalRow<'progress_photos'> | null>(null);

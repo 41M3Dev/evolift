@@ -9,7 +9,7 @@ import {
   type WorkoutCategory,
 } from '@korvyxa/shared';
 import { EntityForm } from '../../components/EntityForm.tsx';
-import { Card, Chips, Delta, Empty, Loading, Page, Sheet, useTabParam } from '../../components/ui.tsx';
+import { Card, Chips, Delta, Empty, Loading, Page, Sheet, useSessionState, useTabParam } from '../../components/ui.tsx';
 import type { LocalRow } from '../../db/db.ts';
 import { useRows, useTraining } from '../../db/hooks.ts';
 import { saveRow } from '../../db/repo.ts';
@@ -207,8 +207,8 @@ function CompareSheet({ open, onClose, index }: { open: boolean; onClose: () => 
 }
 
 function HistoryTab({ index }: { index: TrainingIndex }) {
-  const [category, setCategory] = useState<'all' | WorkoutCategory>('all');
-  const [query, setQuery] = useState('');
+  const [category, setCategory] = useSessionState<'all' | WorkoutCategory>('musculation.historique.categorie', 'all');
+  const [query, setQuery] = useSessionState('musculation.historique.recherche', '');
   const [limit, setLimit] = useState(30);
   const [comparing, setComparing] = useState(false);
   const inProgress = [...index.workoutById.values()].filter((w) => w.status === 'in_progress');
@@ -401,9 +401,9 @@ function ProgramsTab() {
 
 function ExercisesTab({ index }: { index: TrainingIndex }) {
   const exercises = useRows('exercises');
-  const [query, setQuery] = useState('');
-  const [group, setGroup] = useState('all');
-  const [showArchived, setShowArchived] = useState(false);
+  const [query, setQuery] = useSessionState('musculation.exercices.recherche', '');
+  const [group, setGroup] = useSessionState('musculation.exercices.groupe', 'all');
+  const [showArchived, setShowArchived] = useSessionState('musculation.exercices.archives', false);
   const [creating, setCreating] = useState(false);
   const list = useMemo(() => filterExercises(exercises ?? [], query, group, showArchived), [exercises, query, group, showArchived]);
   if (!exercises) return <Loading />;
