@@ -234,7 +234,7 @@ function PerformanceTab({ logs }: { logs: RecoveryLog[] }) {
           vos propres données, pas d’une relation de cause à effet ni d’un avis médical.
         </span>
       </div>
-      <Chips label="Mesure de récupération" options={CORRELATION_OPTIONS} value={measure} onChange={setMeasure} />
+      <Chips wrap label="Mesure de récupération" options={CORRELATION_OPTIONS} value={measure} onChange={setMeasure} />
       {correlation ? (
         <ChartCard
           title={`${label} et volume de la séance`}

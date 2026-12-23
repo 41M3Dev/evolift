@@ -367,6 +367,7 @@ function PhotosTab() {
       ) : (
         <>
           <Chips
+            wrap
             label="Angle"
             options={[{ value: 'all', label: 'Tous' }, ...PHOTO_POSES.map((p) => ({ value: p, label: PHOTO_POSE_LABELS[p] }))]}
             value={filter}

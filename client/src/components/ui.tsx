@@ -364,9 +364,53 @@ export function Segmented<V extends string>(props: { options: Option<V>[]; value
   );
 }
 
-export function Chips<V extends string>(props: { options: Option<V>[]; value: V; onChange: (value: V) => void; label: string }) {
+/**
+ * Indique sur quel bord d'une rangée défilante il reste du contenu (`data-more` : start, end, both), pour que le
+ * fondu n'apparaisse que là, et amène l'élément sélectionné dans la zone visible à l'affichage.
+ */
+function useScrollHint<T extends HTMLElement>(contentKey: string) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      const start = el.scrollLeft > 2;
+      const end = el.scrollLeft < max - 2;
+      const more = start && end ? 'both' : start ? 'start' : end ? 'end' : '';
+      if (more) el.dataset.more = more;
+      else delete el.dataset.more;
+    };
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => {
+      el.removeEventListener('scroll', update);
+      observer.disconnect();
+    };
+  }, [contentKey]);
+  useEffect(() => {
+    const el = ref.current;
+    const selected = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!el || !selected) return;
+    const box = el.getBoundingClientRect();
+    const item = selected.getBoundingClientRect();
+    if (item.right > box.right) el.scrollLeft += item.right - box.right + 32;
+    else if (item.left < box.left) el.scrollLeft -= box.left - item.left + 32;
+    // À l'affichage seulement : ensuite, c'est l'utilisateur qui fait défiler.
+  }, []);
+  return ref;
+}
+
+/**
+ * Pastilles à choix unique. Par défaut, une rangée qui défile horizontalement (fondu sur le bord où il reste des
+ * choix) ; `wrap` pour un petit ensemble fixe, affiché en entier sur plusieurs lignes.
+ */
+export function Chips<V extends string>(props: { options: Option<V>[]; value: V; onChange: (value: V) => void; label: string; wrap?: boolean }) {
+  const ref = useScrollHint<HTMLDivElement>(props.options.map((o) => o.value).join('|'));
   return (
-    <div className="chips" role="group" aria-label={props.label}>
+    <div ref={ref} className={`chips ${props.wrap ? 'wrap' : ''}`} role="group" aria-label={props.label}>
       {props.options.map((option) => (
         <button
           key={option.value}

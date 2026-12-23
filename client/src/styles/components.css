@@ -2160,15 +2160,24 @@ body.solid-screen::before {
 }
 
 /* ---- Rangées défilantes (pastilles) ----
-   La barre de défilement est masquée : un fondu sur le bord droit indique qu'il reste des choix. */
-@media (max-width: 1023px) {
-  .chips:not(.wrap) {
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-  }
-  .chips:not(.wrap)::after {
-    content: '';
-    flex: none;
-    width: 20px;
+   La barre de défilement est masquée : un fondu indique le bord où il reste des choix (data-more, posé par Chips),
+   et disparaît quand on arrive au bout, pour ne jamais recouvrir la dernière pastille. */
+.chips:not(.wrap)[data-more='end'] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+.chips:not(.wrap)[data-more='start'] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+}
+.chips:not(.wrap)[data-more='both'] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+}
+/* Sur ordinateur, pas de défilement horizontal à la souris : toutes les pastilles sont affichées. */
+@media (min-width: 1024px) {
+  .chips {
+    flex-wrap: wrap;
+    overflow: visible;
   }
 }

@@ -321,6 +321,7 @@ export default function GoalsPage() {
       }
     >
       <Chips
+        wrap
         label="Statut"
         options={[
           { value: 'active', label: 'En cours' },
