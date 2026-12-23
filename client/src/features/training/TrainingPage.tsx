@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { Dumbbell, GitCompareArrows, Layers, Play, Plus, Search, Trophy } from 'lucide-react';
+import { CalendarClock, Dumbbell, GitCompareArrows, Layers, Play, Plus, Search, Trophy } from 'lucide-react';
 import {
   EQUIPMENT_LABELS,
   MUSCLE_GROUP_LABELS,
@@ -9,7 +9,7 @@ import {
   type WorkoutCategory,
 } from '@korvyxa/shared';
 import { EntityForm } from '../../components/EntityForm.tsx';
-import { Card, Chips, Delta, Empty, Loading, Page, Sheet, useTabParam } from '../../components/ui.tsx';
+import { Card, Chips, Delta, Empty, Loading, Page, Sheet, useSessionState, useTabParam } from '../../components/ui.tsx';
 import type { LocalRow } from '../../db/db.ts';
 import { useRows, useTraining } from '../../db/hooks.ts';
 import { saveRow } from '../../db/repo.ts';
@@ -207,8 +207,8 @@ function CompareSheet({ open, onClose, index }: { open: boolean; onClose: () => 
 }
 
 function HistoryTab({ index }: { index: TrainingIndex }) {
-  const [category, setCategory] = useState<'all' | WorkoutCategory>('all');
-  const [query, setQuery] = useState('');
+  const [category, setCategory] = useSessionState<'all' | WorkoutCategory>('musculation.historique.categorie', 'all');
+  const [query, setQuery] = useSessionState('musculation.historique.recherche', '');
   const [limit, setLimit] = useState(30);
   const [comparing, setComparing] = useState(false);
   const inProgress = [...index.workoutById.values()].filter((w) => w.status === 'in_progress');
@@ -227,9 +227,9 @@ function HistoryTab({ index }: { index: TrainingIndex }) {
           </span>
         </Link>
       ))}
-      <div className="row tight">
+      <div className="row tight field-row">
         <div className="input-unit grow">
-          <input type="search" className="input" placeholder="Rechercher (nom, notes)" aria-label="Rechercher une séance" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input type="search" className="input" placeholder="Rechercher" aria-label="Rechercher une séance" value={query} onChange={(e) => setQuery(e.target.value)} />
           <span className="unit" aria-hidden>
             <Search size={16} />
           </span>
@@ -256,7 +256,7 @@ function HistoryTab({ index }: { index: TrainingIndex }) {
               const v = formatVolume(m.volume);
               return (
                 <Link key={w.id} to={`/entrainement/seance/${w.id}`} className="list-item">
-                  <span className="list-icon">
+                  <span className="list-icon good">
                     <Dumbbell size={18} aria-hidden />
                   </span>
                   <span className="list-item-main">
@@ -312,7 +312,7 @@ function ProgramsTab() {
 
   return (
     <div className="stack">
-      <div className="row tight wrap">
+      <div className="btn-group">
         <button type="button" className="btn subtle" onClick={() => setEditing('new')}>
           <Plus size={18} aria-hidden /> Programme
         </button>
@@ -346,6 +346,9 @@ function ProgramsTab() {
                 .sort((a, b) => a.position - b.position)
                 .map((t) => (
                   <Link key={t.id} to={`/entrainement/modele/${t.id}`} className="list-item">
+                    <span className="list-icon info">
+                      <CalendarClock size={18} aria-hidden />
+                    </span>
                     <span className="list-item-main">
                       <span className="list-item-title">{t.name}</span>
                       <span className="list-item-sub">
@@ -398,15 +401,15 @@ function ProgramsTab() {
 
 function ExercisesTab({ index }: { index: TrainingIndex }) {
   const exercises = useRows('exercises');
-  const [query, setQuery] = useState('');
-  const [group, setGroup] = useState('all');
-  const [showArchived, setShowArchived] = useState(false);
+  const [query, setQuery] = useSessionState('musculation.exercices.recherche', '');
+  const [group, setGroup] = useSessionState('musculation.exercices.groupe', 'all');
+  const [showArchived, setShowArchived] = useSessionState('musculation.exercices.archives', false);
   const [creating, setCreating] = useState(false);
   const list = useMemo(() => filterExercises(exercises ?? [], query, group, showArchived), [exercises, query, group, showArchived]);
   if (!exercises) return <Loading />;
   return (
     <div className="stack">
-      <div className="row tight">
+      <div className="row tight field-row">
         <div className="input-unit grow">
           <input type="search" className="input" placeholder="Rechercher un exercice" aria-label="Rechercher un exercice" value={query} onChange={(e) => setQuery(e.target.value)} />
           <span className="unit" aria-hidden>

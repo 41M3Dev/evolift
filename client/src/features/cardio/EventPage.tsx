@@ -69,7 +69,8 @@ export default function EventPage() {
         </>
       }
     >
-      <div className="grid" style={{ ['--min' as string]: '140px' }}>
+      <div className="card">
+        <div className="stat-group auto">
         <div className="card stat">
           <span className="stat-label">{event.status === 'upcoming' ? 'Compte à rebours' : 'Statut'}</span>
           <span className="stat-value num">
@@ -101,6 +102,7 @@ export default function EventPage() {
             séances · {formatNumber(summary.distanceKm, 1)} km · {formatDuration(summary.durationSec)}
           </span>
         </div>
+        </div>
       </div>
 
       <Card title="Étapes de préparation" subtitle={milestones.length ? `${done}/${milestones.length} réalisées` : undefined}>
@@ -126,7 +128,7 @@ export default function EventPage() {
             </div>
           ))}
           <form
-            className="row tight wrap"
+            className="row tight wrap field-row"
             onSubmit={(e) => {
               e.preventDefault();
               void addMilestone();

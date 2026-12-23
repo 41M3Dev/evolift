@@ -1,34 +1,42 @@
 /* Tokens de design. Les composants ne référencent que ces rôles, jamais de couleurs brutes. */
 
-/* Polices auto-hébergées (sous-ensembles latins uniquement) pour que l'app s'affiche à l'identique hors ligne. */
+/* Police auto-hébergée (sous-ensemble latin uniquement) pour que l'app s'affiche à l'identique hors ligne. */
 @font-face {
-  font-family: 'Inter Variable';
+  font-family: 'Montserrat Variable';
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Outfit Variable';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
-  src: url('@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2') format('woff2-variations');
+  src: url('@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2') format('woff2-variations');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 :root {
-  --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Outfit Variable', 'Inter Variable', system-ui, sans-serif;
+  color-scheme: dark;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-full: 999px;
+  /* ---- Typographie ---- */
+  --font-body: 'Montserrat Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-body);
 
+  --fs-label: 0.8125rem; /* 13px : labels, légendes */
+  --fs-small: 0.75rem; /* 12px : mentions, types de série */
+  --fs-body: 1rem; /* 16px */
+  --fs-card-title: 1.125rem; /* 18px : titre de carte (17–19px) */
+  --fs-stat: 1.375rem; /* 22px : valeur de stat */
+  --fs-screen: clamp(1.375rem, 1.1rem + 1.4vw, 2rem); /* 22–32px : titre d'écran */
+
+  /* ---- Rayons ---- */
+  --radius-xs: 12px; /* petits éléments internes (icônes de liste, vignettes) */
+  --radius-sub: 16px; /* sous-cartes, champs */
+  --radius-card: 24px; /* cartes */
+  --radius-xl: 30px; /* grandes cartes */
+  --radius-full: 9999px; /* boutons, pastilles, barres flottantes */
+  /* Alias historiques, conservés pour les écrans existants. */
+  --radius-sm: var(--radius-xs);
+  --radius-md: var(--radius-sub);
+  --radius-lg: var(--radius-card);
+
+  /* ---- Espacement (multiples de 4px) ---- */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -37,120 +45,180 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
+  --screen-x: 20px; /* marge latérale des écrans (16px sous 360px) */
 
+  /* ---- Tailles tactiles ---- */
+  --tap: 44px; /* minimum absolu */
+  --btn-primary-h: 58px;
+  --chip-h: 38px;
+  --round-sm: 44px;
+  --round-md: 48px;
+  --round-lg: 56px;
+
+  /* ---- Mouvement (150 à 250 ms, jamais décoratif) ---- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
-  --dur-fast: 140ms;
+  --dur-fast: 150ms;
   --dur: 220ms;
 
+  /* ---- Empilement ---- */
   --z-nav: 20;
   --z-bar: 30;
   --z-sheet: 50;
   --z-toast: 70;
 
-  --nav-height: 64px;
-  --sidebar-width: 248px;
-  --content-max: 1180px;
+  /* ---- Mise en page ---- */
+  --nav-height: 68px;
+  --nav-gap: 16px; /* marge autour de la barre flottante */
+  --content-max: 720px; /* colonne mobile */
+  --desktop-max: 1280px; /* largeur maximale du tableau de bord ordinateur */
+  --sidebar-width: 256px;
+  --nav-clearance: calc(var(--nav-height) + var(--nav-gap) + var(--safe-bottom));
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
+
+  /* ================= Couleurs ================= */
+
+  /* ---- Fond : dégradé noir → braise, lueur rouge en bas à droite ---- */
+  --bg-base: #0f0a0a;
+  --bg-mid: #2c1111;
+  --bg-ember: #5f1c16;
+  --bg-glow: rgba(165, 37, 26, 0.25);
+  --bg: var(--bg-base);
+  --bg-gradient:
+    radial-gradient(ellipse 70% 55% at 100% 100%, var(--bg-glow), transparent 70%),
+    linear-gradient(160deg, var(--bg-base) 0%, var(--bg-mid) 45%, var(--bg-ember) 100%);
+  --bg-solid: #181817; /* écrans pleins, sans verre (séance en cours, connexion) */
+
+  /* ---- Texte ---- */
+  --text: #f5f1f0;
+  --text-2: rgba(245, 241, 240, 0.62);
+  --text-3: rgba(245, 241, 240, 0.62); /* indications : même opacité que le secondaire pour rester à 4,5:1 */
+  --text-disabled: rgba(245, 241, 240, 0.35);
+
+  /* ---- Verre ---- */
+  --glass-blur: blur(24px) saturate(160%);
+  --glass-bg: rgba(255, 255, 255, 0.06); /* carte standard */
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --glass-raised-bg: rgba(255, 255, 255, 0.1); /* modales, barre de nav, barre de repos, menus */
+  --glass-raised-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  --glass-sub-bg: rgba(255, 255, 255, 0.05); /* sous-cartes, champs */
+  --glass-sub-border: rgba(255, 255, 255, 0.08);
+  --glass-hover: rgba(255, 255, 255, 0.1);
+  --glass-active: rgba(255, 255, 255, 0.16); /* onglet actif, bulle de la barre */
+  /* Sans backdrop-filter (ou transparence réduite) : surfaces opaques. */
+  --glass-fallback: rgba(30, 20, 20, 0.85);
+
+  /* Rôles historiques, rattachés au verre (utilisés par tous les écrans). */
+  --surface-1: var(--glass-bg);
+  --surface-2: var(--glass-sub-bg);
+  --surface-3: var(--glass-hover);
+  --surface-active: var(--glass-active);
+  --bar-bg: var(--glass-raised-bg);
+  --bar-border: var(--glass-border);
+  --border: var(--glass-sub-border);
+  --border-strong: var(--glass-border);
+  --scrim: rgba(8, 5, 5, 0.66);
+  --shadow: var(--glass-raised-shadow);
+  --sheet-bg: rgba(34, 18, 17, 0.9); /* panneaux : un peu plus opaques pour les longs formulaires */
+  /* Voiles fonctionnels sur les photos : garantissent la lecture du texte posé dessus. */
+  --photo-veil: linear-gradient(180deg, transparent 0%, rgba(15, 10, 10, 0.82) 100%);
+  --photo-veil-full: linear-gradient(180deg, rgba(15, 10, 10, 0.1) 30%, rgba(15, 10, 10, 0.85) 62%, #0f0a0a 100%);
+  --photo-on: #f5f1f0;
+
+  /* ---- Rouge : action principale, sélection, progression, volume ---- */
+  --primary: #7a1f18;
+  --primary-hover: #8f251c;
+  --primary-gradient: linear-gradient(180deg, #8f251c 0%, #7a1f18 100%);
+  --primary-gradient-hover: linear-gradient(180deg, #9c2a20 0%, #8f251c 100%);
+  --primary-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --on-primary: #f5f1f0;
+  --red: #a5251a; /* progression, pastilles, bordure de sélection */
+  --selected-bg: rgba(165, 37, 26, 0.55);
+  --selected-border: rgba(255, 90, 70, 0.35);
+
+  /* ---- Vert : terminé, validé, record, régularité ---- */
+  --green: #4a935f;
+  --green-check: #51966b;
+  --green-soft: rgba(74, 147, 95, 0.18);
+  --green-text: #74c690; /* variante texte : 4,5:1 sur tout le dégradé */
+
+  /* ---- Ambre : en cours, exercice actif, RPE ---- */
+  --amber: #e8a93a;
+  --amber-soft: rgba(232, 169, 58, 0.14);
+  --amber-border: rgba(232, 169, 58, 0.3);
+  --amber-text: #e8a93a;
+
+  /* ---- Violet : à venir, planning, informations ---- */
+  --violet: #6d5df6;
+  --violet-soft: rgba(109, 93, 246, 0.2);
+  --violet-border: rgba(109, 93, 246, 0.4);
+  --violet-text: #a99fff; /* variante texte : 4,5:1 sur tout le dégradé */
+
+  /* ---- Rouge vif : erreurs, séances manquées, suppression uniquement ---- */
+  --error: #e5352b;
+  --error-soft: rgba(229, 53, 43, 0.16);
+  --error-text: #ff6b61; /* variante texte : 4,5:1 sur tout le dégradé */
+
+  /* Rôles historiques rattachés aux couleurs d'usage. */
+  --accent: var(--primary);
+  --accent-hover: var(--primary-hover);
+  --accent-ink: var(--on-primary);
+  --accent-soft: var(--selected-bg);
+  --accent-text: var(--text);
+  --focus: #f5f1f0; /* anneau de focus clair */
+  --good: var(--green);
+  --good-text: var(--green-text);
+  --good-soft: var(--green-soft);
+  --warning: var(--amber);
+  --warning-soft: var(--amber-soft);
+  --serious: var(--amber);
+  --critical: var(--error);
+  --critical-text: var(--error-text);
+  --critical-soft: var(--error-soft);
+
+  /* ---- Graphiques : rouge, vert, ambre, violet, puis leurs variantes claires ---- */
+  --series-1: #d0453a; /* rouge éclairci pour rester visible sur le fond braise */
+  --series-2: var(--violet-text);
+  --series-3: var(--green-text);
+  --series-4: var(--amber);
+  --series-5: #ff8a7f;
+  --series-6: #c9c2ff;
+  --series-7: #a5dbb5;
+  --series-8: #f4cd85;
+  --series-muted: rgba(245, 241, 240, 0.3);
+  --chart-grid: rgba(255, 255, 255, 0.07);
+  --chart-axis: rgba(255, 255, 255, 0.14);
 }
 
-/* ---- Thème sombre (par défaut) ---- */
-:root,
-:root[data-theme='dark'] {
-  color-scheme: dark;
-
-  --bg: #0b0c0d;
-  --surface-1: #17181b;
-  --surface-2: #1f2125;
-  --surface-3: #2a2c31;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --scrim: rgba(0, 0, 0, 0.62);
-  --shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
-
-  --text: #f2f2ef;
-  --text-2: #bdbdb6;
-  --text-3: #8f8f88;
-
-  --accent: #c8f031;
-  --accent-hover: #d6f95a;
-  --accent-ink: #151b00;
-  --accent-soft: rgba(200, 240, 49, 0.13);
-  --accent-text: #c8f031;
-  --focus: #c8f031;
-
-  /* Couleurs d'état : toujours associées à une icône ou à un libellé. */
-  --good: #0ca30c;
-  --good-text: #4cc94c;
-  --good-soft: rgba(12, 163, 12, 0.16);
-  --warning: #fab219;
-  --warning-soft: rgba(250, 178, 25, 0.14);
-  --serious: #ec835a;
-  --critical: #d03b3b;
-  --critical-text: #f28482;
-  --critical-soft: rgba(208, 59, 59, 0.16);
-
-  /* Palette catégorielle des graphiques, validée (daltonisme + contraste) sur --surface-1. */
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
-  --series-4: #c98500;
-  --series-5: #d55181;
-  --series-6: #008300;
-  --series-7: #9085e9;
-  --series-8: #e66767;
-  --series-muted: #5d5f66;
-  --chart-grid: #26282c;
-  --chart-axis: #3a3c41;
+/* Sans flou disponible, le verre devient opaque pour garder le contraste. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-bg: var(--glass-fallback);
+    --glass-raised-bg: var(--glass-fallback);
+    --glass-sub-bg: rgba(255, 255, 255, 0.06);
+  }
 }
 
-/* ---- Thème clair ---- */
-:root[data-theme='light'] {
-  color-scheme: light;
+/* Transparence réduite demandée par le système : surfaces opaques, pas de flou. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-blur: none;
+    --glass-bg: #261716;
+    --glass-raised-bg: #2f1c1b;
+    --glass-sub-bg: #2a1a19;
+    --glass-hover: #352220;
+    --glass-active: #432b29;
+    --sheet-bg: #261716;
+  }
+}
 
-  --bg: #f5f5f2;
-  --surface-1: #ffffff;
-  --surface-2: #f0f0ec;
-  --surface-3: #e5e5e0;
-  --border: rgba(11, 11, 11, 0.1);
-  --border-strong: rgba(11, 11, 11, 0.24);
-  --scrim: rgba(15, 15, 15, 0.45);
-  --shadow: 0 18px 48px rgba(0, 0, 0, 0.16);
-
-  --text: #0b0b0b;
-  --text-2: #4a4946;
-  --text-3: #6b6a65;
-
-  --accent: #3f6b0b;
-  --accent-hover: #345a08;
-  --accent-ink: #ffffff;
-  --accent-soft: rgba(63, 107, 11, 0.11);
-  --accent-text: #3f6b0b;
-  --focus: #3f6b0b;
-
-  --good: #0ca30c;
-  --good-text: #006300;
-  --good-soft: rgba(12, 163, 12, 0.12);
-  --warning: #fab219;
-  --warning-soft: rgba(250, 178, 25, 0.2);
-  --serious: #ec835a;
-  --critical: #d03b3b;
-  --critical-text: #b42b2b;
-  --critical-soft: rgba(208, 59, 59, 0.1);
-
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
-  --series-5: #e87ba4;
-  --series-6: #008300;
-  --series-7: #6250d6;
-  --series-8: #e34948;
-  --series-muted: #a9a8a2;
-  --chart-grid: #e6e5df;
-  --chart-axis: #c3c2b7;
+@media (max-width: 359px) {
+  :root {
+    --screen-x: 16px;
+  }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { loginSchema, registerSchema } from '@korvyxa/shared';
 import { useAuth } from '../../auth/AuthContext.tsx';
 import { Field } from '../../components/ui.tsx';
@@ -39,8 +39,8 @@ function PasswordField(props: {
           />
           <button
             type="button"
-            className="btn ghost icon sm"
-            style={{ position: 'absolute', right: 4, top: 5 }}
+            className="btn ghost icon"
+            style={{ position: 'absolute', right: 4, top: 4 }}
             aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
             aria-pressed={visible}
             onClick={() => setVisible((v) => !v)}
@@ -60,11 +60,10 @@ function AuthLayout({ title, subtitle, children }: { title: string; subtitle: st
   return (
     <main className="auth">
       <div className="auth-card">
-        <div className="brand">
-          <img src="/favicon.svg" alt="" />
-          KORVYXA
-        </div>
-        <div>
+        <Link to="/" className="btn icon md" aria-label="Retour à l’accueil">
+          <ArrowLeft size={20} aria-hidden />
+        </Link>
+        <div className="auth-head">
           <h1>{title}</h1>
           <p className="page-sub">{subtitle}</p>
         </div>
@@ -136,9 +135,9 @@ export function LoginPage() {
           Se connecter
         </button>
       </form>
-      <p className="secondary small">
+      <p className="secondary small auth-switch">
         Pas encore de compte ?{' '}
-        <Link to="/inscription" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>
+        <Link to="/inscription" className="link">
           Créer un compte
         </Link>
       </p>
@@ -228,9 +227,9 @@ export function RegisterPage() {
           Créer mon compte
         </button>
       </form>
-      <p className="secondary small">
+      <p className="secondary small auth-switch">
         Déjà inscrit ?{' '}
-        <Link to="/connexion" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>
+        <Link to="/connexion" className="link">
           Se connecter
         </Link>
       </p>

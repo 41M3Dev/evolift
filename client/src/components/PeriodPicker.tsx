@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { PERIOD_KEYS, type PeriodKey } from '@korvyxa/shared';
 import { today } from '../lib/dates.ts';
 import { PERIOD_LABELS, resolvePeriod, type Period } from '../lib/periods.ts';
-import { Segmented } from './ui.tsx';
+import { Segmented, useSessionState } from './ui.tsx';
 
 export interface PeriodState {
   key: PeriodKey;
@@ -12,9 +12,10 @@ export interface PeriodState {
   setCustom: (period: Period) => void;
 }
 
-export function usePeriodState(initial: PeriodKey = '30d'): PeriodState {
-  const [key, setKey] = useState<PeriodKey>(initial);
-  const [custom, setCustom] = useState<Period>(() => resolvePeriod('30d'));
+/** `storageKey` : la période choisie est conservée le temps de la session (retour sur l'écran compris). */
+export function usePeriodState(initial: PeriodKey = '30d', storageKey?: string): PeriodState {
+  const [key, setKey] = useSessionState<PeriodKey>(storageKey && `${storageKey}.periode`, initial);
+  const [custom, setCustom] = useSessionState<Period>(storageKey && `${storageKey}.dates`, () => resolvePeriod('30d'));
   const period = useMemo(() => resolvePeriod(key, custom), [key, custom]);
   return { key, period, setKey, custom, setCustom };
 }

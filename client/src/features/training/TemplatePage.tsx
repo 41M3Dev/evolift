@@ -1,18 +1,31 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { ArrowDown, ArrowUp, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Dumbbell, ListOrdered, Pencil, Play, Plus, Timer, Trash2, Trophy } from 'lucide-react';
 import { MUSCLE_GROUP_LABELS, WORKOUT_CATEGORIES, WORKOUT_CATEGORY_LABELS } from '@korvyxa/shared';
 import { EntityForm } from '../../components/EntityForm.tsx';
 import { useConfirm, useToast } from '../../components/Toast.tsx';
-import { Card, Empty, Loading, Page, Sheet } from '../../components/ui.tsx';
+import { BackButton, Card, Empty, InfoChip, Loading, Page, Sheet } from '../../components/ui.tsx';
 import type { LocalRow } from '../../db/db.ts';
-import { useRow, useRows, useRowsWhere } from '../../db/hooks.ts';
+import { useRow, useRows, useRowsWhere, useSettings, useTraining } from '../../db/hooks.ts';
+import { recordsOfWorkout } from '../../domain/training.ts';
+import { useIsDesktop } from '../../lib/useIsDesktop.ts';
 import { removeRow, saveMany, saveRow } from '../../db/repo.ts';
-import { formatClock, formatNumber } from '../../lib/format.ts';
+import { formatClock, formatDuration, formatNumber } from '../../lib/format.ts';
 import { startWorkout } from './actions.ts';
 import { ExercisePicker } from './ExercisePicker.tsx';
 
 type Item = LocalRow<'template_exercises'>;
+
+/** Photo de la séance : à déposer dans client/public/images/. Sans fichier, l'emplacement reste neutre. */
+const SESSION_PHOTO = '/images/seance.jpg';
+/**
+ * Zone « Consignes » du formulaire d'exercice d'une séance type. Masquée pour l'instant : passer à `true` pour la
+ * réafficher. Le champ `notes` reste dans les données et n'est jamais effacé (le formulaire repart de la ligne
+ * existante), et les consignes déjà saisies restent visibles pendant la séance.
+ */
+const SHOW_EXERCISE_INSTRUCTIONS = false;
+/** Temps moyen d'une série de travail, pour l'estimation de durée affichée. */
+const SET_SECONDS = 45;
 
 export default function TemplatePage() {
   const { id } = useParams();
@@ -26,6 +39,13 @@ export default function TemplatePage() {
   const [picker, setPicker] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
+  const index = useTraining();
+  const { settings } = useSettings();
+  const isDesktop = useIsDesktop();
+
+  useEffect(() => {
+    if (template) document.title = `${template.name} · KORVYXA`;
+  }, [template]);
 
   if (template === undefined || !items || !exercises || !programs) return <Loading />;
   if (template === null) {
@@ -52,6 +72,13 @@ export default function TemplatePage() {
     navigate(`/entrainement/seance/${workoutId}`);
   };
 
+  // Estimation affichée : séries × (temps de série + repos), sans rien enregistrer.
+  const estimatedSec = sorted.reduce((total, item) => total + item.targetSets * (SET_SECONDS + (item.restSec ?? settings.restTimerSec)), 0);
+  const records = index
+    ? index.completed.filter((w) => w.templateId === template.id).reduce((total, w) => total + recordsOfWorkout(index, w.id).length, 0)
+    : 0;
+  const programName = template.programId ? programs.find((p) => p.id === template.programId)?.name : undefined;
+
   const remove = async () => {
     if (await confirm({ title: 'Supprimer cette séance type ?', message: 'Les séances déjà réalisées sont conservées.', confirmLabel: 'Supprimer', danger: true })) {
       await removeRow('workout_templates', template.id);
@@ -61,25 +88,77 @@ export default function TemplatePage() {
   };
 
   return (
-    <Page
-      title={template.name}
-      back="/entrainement?onglet=programmes"
-      subtitle={`${WORKOUT_CATEGORY_LABELS[template.category]}${template.programId ? ` · ${programs.find((p) => p.id === template.programId)?.name ?? ''}` : ''}`}
-      actions={
+    <div className={`page ${isDesktop ? '' : 'session-detail'}`}>
+      {isDesktop ? (
+        /* Ordinateur : en-tête d'origine (titre, sous-titre, actions), sans grande photo. */
+        <header className="page-header">
+          <div className="row tight grow">
+            <BackButton fallback="/entrainement?onglet=programmes" />
+            <div className="grow">
+              <h1 tabIndex={-1}>{template.name}</h1>
+              <p className="page-sub">
+                {WORKOUT_CATEGORY_LABELS[template.category]}
+                {programName ? ` · ${programName}` : ''}
+              </p>
+            </div>
+          </div>
+          <div className="row tight wrap">
+            <InfoChip icon={ListOrdered}>
+              {sorted.length} exercice{sorted.length > 1 ? 's' : ''}
+            </InfoChip>
+            {estimatedSec > 0 && <InfoChip icon={Timer}>≈ {formatDuration(estimatedSec)}</InfoChip>}
+            <button type="button" className="btn icon" aria-label="Modifier la séance type" onClick={() => setEditing(true)}>
+              <Pencil size={18} aria-hidden />
+            </button>
+            <button type="button" className="btn icon" aria-label="Supprimer la séance type" onClick={() => void remove()}>
+              <Trash2 size={18} aria-hidden />
+            </button>
+            <button type="button" className="btn primary sm" onClick={() => void start()} disabled={sorted.length === 0}>
+              <Play size={18} fill="currentColor" aria-hidden /> Démarrer la séance
+            </button>
+          </div>
+        </header>
+      ) : (
         <>
-          <button type="button" className="btn ghost icon" aria-label="Modifier" onClick={() => setEditing(true)}>
-            <Pencil size={18} aria-hidden />
+        <div className="session-hero" style={{ ['--photo' as string]: `url(${SESSION_PHOTO})` }}>
+          <Dumbbell className="session-hero-icon" size={64} strokeWidth={1.2} aria-hidden />
+          <div className="session-hero-bar">
+            <BackButton fallback="/entrainement?onglet=programmes" />
+            <span className="row tight">
+              <button type="button" className="btn icon md" aria-label="Modifier la séance type" onClick={() => setEditing(true)}>
+                <Pencil size={18} aria-hidden />
+              </button>
+              <button type="button" className="btn icon md" aria-label="Supprimer la séance type" onClick={() => void remove()}>
+                <Trash2 size={18} aria-hidden />
+              </button>
+            </span>
+          </div>
+        </div>
+
+        <section className="card xl session-card">
+          <p className="card-sub">
+            {WORKOUT_CATEGORY_LABELS[template.category]}
+            {programName ? ` · ${programName}` : ''}
+          </p>
+          <h1 tabIndex={-1}>{template.name}</h1>
+          <div className="row tight wrap">
+            <InfoChip icon={ListOrdered}>
+              {sorted.length} exercice{sorted.length > 1 ? 's' : ''}
+            </InfoChip>
+            {estimatedSec > 0 && <InfoChip icon={Timer}>≈ {formatDuration(estimatedSec)}</InfoChip>}
+            <InfoChip icon={Trophy}>
+              {records} record{records > 1 ? 's' : ''}
+            </InfoChip>
+          </div>
+          <button type="button" className="btn primary block" onClick={() => void start()} disabled={sorted.length === 0}>
+            <Play size={18} fill="currentColor" aria-hidden /> Démarrer la séance
           </button>
-          <button type="button" className="btn ghost icon" aria-label="Supprimer" onClick={() => void remove()}>
-            <Trash2 size={18} aria-hidden />
-          </button>
-          <button type="button" className="btn primary" onClick={() => void start()} disabled={sorted.length === 0}>
-            <Play size={18} aria-hidden /> Démarrer
-          </button>
+        </section>
         </>
-      }
-    >
+      )}
+
       {template.notes && <p className="secondary">{template.notes}</p>}
+      <h2 className="section-title">Exercices</h2>
       {sorted.length === 0 ? (
         <Empty title="Aucun exercice">Ajoutez les exercices de cette séance avec leurs objectifs de séries et répétitions.</Empty>
       ) : (
@@ -89,7 +168,8 @@ export default function TemplatePage() {
               const exercise = byId.get(item.exerciseId);
               return (
                 <div key={item.id} className="list-item">
-                  <button type="button" className="list-item-main" style={{ background: 'none', border: 0, textAlign: 'left', padding: 0 }} onClick={() => setEditingItem(item)}>
+                  <span className="list-icon num" aria-hidden>{i + 1}</span>
+                  <button type="button" className="list-item-main" style={{ background: 'none', border: 0, textAlign: 'left', padding: 0, minHeight: 44 }} onClick={() => setEditingItem(item)}>
                     <span className="list-item-title">{exercise?.name ?? 'Exercice supprimé'}</span>
                     <span className="list-item-sub">
                       {item.targetSets} × {item.targetReps || '—'}
@@ -99,10 +179,10 @@ export default function TemplatePage() {
                       {exercise && ` · ${MUSCLE_GROUP_LABELS[exercise.muscleGroup]}`}
                     </span>
                   </button>
-                  <button type="button" className="btn ghost icon sm" aria-label="Monter" disabled={i === 0} onClick={() => void move(i, -1)}>
+                  <button type="button" className="btn ghost icon" aria-label={`Monter ${exercise?.name ?? 'l’exercice'}`} disabled={i === 0} onClick={() => void move(i, -1)}>
                     <ArrowUp size={16} aria-hidden />
                   </button>
-                  <button type="button" className="btn ghost icon sm" aria-label="Descendre" disabled={i === sorted.length - 1} onClick={() => void move(i, 1)}>
+                  <button type="button" className="btn ghost icon" aria-label={`Descendre ${exercise?.name ?? 'l’exercice'}`} disabled={i === sorted.length - 1} onClick={() => void move(i, 1)}>
                     <ArrowDown size={16} aria-hidden />
                   </button>
                 </div>
@@ -111,7 +191,7 @@ export default function TemplatePage() {
           </div>
         </Card>
       )}
-      <button type="button" className="btn subtle block" onClick={() => setPicker(true)}>
+      <button type="button" className="btn block" onClick={() => setPicker(true)}>
         <Plus size={18} aria-hidden /> Ajouter un exercice
       </button>
 
@@ -138,7 +218,8 @@ export default function TemplatePage() {
               { name: 'targetWeightKg', label: 'Charge de départ', type: 'number', unit: 'kg', hint: 'Remplacée par votre dernière charge si l’exercice a déjà été fait.' },
               { name: 'targetDurationSec', label: 'Durée visée', type: 'duration' },
               { name: 'restSec', label: 'Repos', type: 'duration' },
-              { name: 'notes', label: 'Consignes', type: 'textarea' },
+              // Masquées pour l'instant (voir SHOW_EXERCISE_INSTRUCTIONS) : la valeur existante est conservée à l'enregistrement.
+              { name: 'notes', label: 'Consignes', type: 'textarea', visible: () => SHOW_EXERCISE_INSTRUCTIONS },
             ]}
             initial={{ ...editingItem }}
             onCancel={() => setEditingItem(null)}
@@ -170,6 +251,6 @@ export default function TemplatePage() {
           }}
         />
       </Sheet>
-    </Page>
+    </div>
   );
 }

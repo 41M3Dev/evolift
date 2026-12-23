@@ -5,7 +5,7 @@ import { ChartCard, SERIES_COLORS, ScatterPlot, TimeChart } from '../../componen
 import { EntityForm, type FieldDef } from '../../components/EntityForm.tsx';
 import { PeriodPicker, usePeriodState } from '../../components/PeriodPicker.tsx';
 import { useConfirm } from '../../components/Toast.tsx';
-import { Card, Chips, Empty, Loading, Page, Sheet, useTabParam } from '../../components/ui.tsx';
+import { Card, Chips, Empty, Loading, Page, Sheet, useSessionState, useTabParam } from '../../components/ui.tsx';
 import { useRows, useTraining } from '../../db/hooks.ts';
 import { removeRow, saveRow } from '../../db/repo.ts';
 import {
@@ -25,7 +25,7 @@ import { inPeriod } from '../../lib/periods.ts';
 const TABS = [
   { value: 'journal', label: 'Journal' },
   { value: 'tendances', label: 'Tendances' },
-  { value: 'performances', label: 'Lien avec l’entraînement' },
+  { value: 'performances', label: 'Lien entraînement' },
 ];
 
 const FIELDS: FieldDef[] = [
@@ -93,7 +93,7 @@ function JournalTab({ logs, onEdit }: { logs: RecoveryLog[]; onEdit: (row: Recov
       <div className="list">
         {sorted.map((l) => (
           <button key={l.id} type="button" className="list-item" onClick={() => onEdit(l)}>
-            <span className="list-icon">
+            <span className="list-icon info">
               <Moon size={18} aria-hidden />
             </span>
             <span className="list-item-main">
@@ -121,7 +121,7 @@ function JournalTab({ logs, onEdit }: { logs: RecoveryLog[]; onEdit: (row: Recov
 }
 
 function TrendsTab({ logs }: { logs: RecoveryLog[] }) {
-  const period = usePeriodState('30d');
+  const period = usePeriodState('30d', 'recuperation.tendances');
   const inRange = sortLogs(logs).filter((l) => inPeriod(l.date, period.period));
   const summary = recoverySummary(logs, period.period);
   const sleep = inRange.filter((l) => l.sleepMin != null);
@@ -134,7 +134,8 @@ function TrendsTab({ logs }: { logs: RecoveryLog[] }) {
   return (
     <div className="stack">
       <PeriodPicker state={period} />
-      <div className="grid" style={{ ['--min' as string]: '140px' }}>
+      <div className="card">
+        <div className="stat-group auto">
         <div className="card stat">
           <span className="stat-label">Sommeil moyen</span>
           <span className="stat-value num" style={{ fontSize: '1.5rem' }}>
@@ -157,6 +158,7 @@ function TrendsTab({ logs }: { logs: RecoveryLog[] }) {
             {summary.restingHr != null ? formatNumber(summary.restingHr, 0) : '—'}
             <span className="unit">bpm</span>
           </span>
+        </div>
         </div>
       </div>
       <ChartCard
@@ -214,7 +216,7 @@ const CORRELATION_OPTIONS = [
 
 function PerformanceTab({ logs }: { logs: RecoveryLog[] }) {
   const index = useTraining();
-  const [measure, setMeasure] = useState('sleep');
+  const [measure, setMeasure] = useSessionState('recuperation.lien.mesure', 'sleep');
   const correlation = useMemo(() => {
     if (!index) return null;
     const pick = (l: RecoveryLog) =>
@@ -232,7 +234,7 @@ function PerformanceTab({ logs }: { logs: RecoveryLog[] }) {
           vos propres données, pas d’une relation de cause à effet ni d’un avis médical.
         </span>
       </div>
-      <Chips label="Mesure de récupération" options={CORRELATION_OPTIONS} value={measure} onChange={setMeasure} />
+      <Chips wrap label="Mesure de récupération" options={CORRELATION_OPTIONS} value={measure} onChange={setMeasure} />
       {correlation ? (
         <ChartCard
           title={`${label} et volume de la séance`}
@@ -277,6 +279,8 @@ export default function RecoveryPage() {
   return (
     <Page
       title="Récupération"
+      back="/profil"
+      backOn="mobile"
       subtitle="Sommeil, énergie, fatigue et courbatures"
       actions={
         <button type="button" className="btn primary" onClick={() => setEditing('new')}>
@@ -301,8 +305,8 @@ export default function RecoveryPage() {
         <PerformanceTab logs={logs} />
       )}
       <RecoverySheet open={editing !== null} onClose={() => setEditing(null)} row={editing === 'new' ? null : editing} />
-      <Card className="desktop-only">
-        <p className="small muted">Astuce : ajoutez l’entrée chaque matin depuis le bouton « + » de la barre de navigation.</p>
+      <Card>
+        <p className="small secondary">Astuce : ajoutez l’entrée chaque matin depuis le bouton « Ajouter » de l’accueil.</p>
       </Card>
     </Page>
   );

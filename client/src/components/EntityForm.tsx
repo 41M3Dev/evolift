@@ -4,7 +4,7 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ZodError } from 'zod';
 import { Trash2 } from 'lucide-react';
-import { DurationInput, Field, NumberInput, ScoreInput, type Option } from './ui.tsx';
+import { DurationInput, Field, NumberInput, ScoreInput, useUnsavedChanges, type Option } from './ui.tsx';
 
 export type Values = Record<string, unknown>;
 
@@ -29,6 +29,13 @@ export type FieldDef =
   | (BaseField & { type: 'score'; low: string; high: string })
   | (BaseField & { type: 'switch' });
 
+/** Champ vide, null et absent comptent pour la même valeur. */
+function sameValue(a: unknown, b: unknown): boolean {
+  const empty = (v: unknown) => v === null || v === undefined || v === '';
+  if (empty(a) && empty(b)) return true;
+  return a === b;
+}
+
 export function EntityForm(props: {
   fields: FieldDef[];
   initial: Values;
@@ -46,6 +53,10 @@ export function EntityForm(props: {
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+
+  // Saisie en cours : confirmation avant de quitter l'écran ou de fermer le panneau sans enregistrer.
+  const dirty = Object.keys(values).some((name) => !sameValue(values[name], props.initial[name]));
+  useUnsavedChanges(dirty && !busy);
 
   const set = (name: string, value: unknown) => {
     setValues((current) => {
@@ -102,7 +113,7 @@ export function EntityForm(props: {
   };
 
   return (
-    <form ref={formRef} className="stack" onSubmit={submit} noValidate>
+    <form ref={formRef} className="stack entity-form" onSubmit={submit} noValidate>
       <div className="form-grid">
         {props.fields.map((field) => {
           if (field.visible && !field.visible(values)) return null;
@@ -236,18 +247,18 @@ export function EntityForm(props: {
         </p>
       )}
 
-      <div className="row tight">
+      <div className="form-actions">
         {props.onDelete && (
           <button type="button" className="btn danger icon" aria-label="Supprimer" onClick={props.onDelete}>
             <Trash2 size={18} aria-hidden />
           </button>
         )}
         {props.onCancel && (
-          <button type="button" className="btn subtle grow" onClick={props.onCancel}>
+          <button type="button" className="btn subtle" onClick={props.onCancel}>
             Annuler
           </button>
         )}
-        <button type="submit" className="btn primary grow" disabled={busy}>
+        <button type="submit" className="btn primary" disabled={busy}>
           {busy ? <span className="spinner" aria-hidden /> : null}
           {props.submitLabel ?? 'Enregistrer'}
         </button>

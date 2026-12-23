@@ -12,6 +12,16 @@ html {
   scroll-padding-top: 80px;
 }
 
+/* Le dégradé est posé sur un calque fixe (pas de background-attachment: fixed, saccadé sur iOS). */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg-gradient);
+  pointer-events: none;
+}
+
 body {
   margin: 0;
   min-height: 100dvh;
@@ -37,16 +47,19 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  letter-spacing: -0.015em;
   line-height: 1.2;
+  text-wrap: balance;
 }
 
 h1 {
-  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+  font-size: var(--fs-screen);
+  font-weight: 800;
+  letter-spacing: -0.025em;
 }
 h2 {
-  font-size: 1.125rem;
+  font-size: var(--fs-card-title);
 }
 h3 {
   font-size: 1rem;
@@ -79,9 +92,14 @@ button {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+/* Conteneurs qui reçoivent le focus par programme (panneau ouvert, titre après navigation) :
+   pas d'anneau sur le bloc entier, les commandes qu'ils contiennent gardent le leur. */
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
 
 ::selection {
-  background: var(--accent-soft);
+  background: var(--selected-bg);
 }
 
 .sr-only {
@@ -100,10 +118,10 @@ button {
   top: -60px;
   z-index: 100;
   padding: 10px 14px;
-  border-radius: var(--radius-md);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
 }
 .skip-link:focus {
   top: calc(12px + var(--safe-top));
@@ -116,7 +134,7 @@ button {
   color: var(--text-2);
 }
 .small {
-  font-size: 0.8125rem;
+  font-size: var(--fs-label);
 }
 .num {
   font-variant-numeric: tabular-nums;
@@ -152,7 +170,8 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
 }
 .grow {
   flex: 1;
@@ -166,34 +185,52 @@ button {
 .grid.two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* Deux boutons côte à côte ne tiennent pas sous 420px : ils s'empilent. */
+@media (max-width: 419px) {
+  .grid.two:has(> .btn) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .grid.wide {
-  --min: 320px;
+  --min: 300px;
   gap: var(--space-4);
 }
 
 /* ---- Boutons ---- */
+/* Par défaut : pilule secondaire en verre. Le rouge est réservé à .primary. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: transparent;
+  min-height: var(--tap);
+  padding: 0 var(--space-5);
+  border: 1px solid var(--glass-sub-border);
+  border-radius: var(--radius-full);
+  background: var(--glass-sub-bg);
   color: var(--text);
   font-weight: 600;
   font-size: 0.9375rem;
-  white-space: nowrap;
+  line-height: 1.25;
+  /* Un libellé long passe à la ligne dans le bouton au lieu d'en sortir. */
+  max-width: 100%;
+  padding-block: 10px;
+  text-align: center;
+  text-wrap: balance;
+  /* Un mot plus large que le bouton (texte système agrandi) est coupé à la syllabe, jamais rogné. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
   transition:
     background var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
     transform var(--dur-fast) var(--ease-out),
     opacity var(--dur-fast);
 }
+.btn > svg {
+  flex: none;
+}
 .btn:hover {
-  background: var(--surface-2);
+  background: var(--glass-hover);
 }
 .btn:active {
   transform: scale(0.97);
@@ -204,16 +241,27 @@ button {
   cursor: not-allowed;
   transform: none;
 }
+
+/* Bouton principal : pilule rouge de 58px, dégradé vertical discret et reflet interne en haut. */
 .btn.primary {
+  min-height: var(--btn-primary-h);
+  padding-inline: var(--space-6);
   border-color: transparent;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--primary-gradient);
+  box-shadow: var(--primary-highlight);
+  color: var(--on-primary);
+  font-size: 1rem;
+  font-weight: 700;
 }
 .btn.primary:hover {
-  background: var(--accent-hover);
+  background: var(--primary-gradient-hover);
 }
 .btn.ghost {
   border-color: transparent;
+  background: transparent;
+}
+.btn.ghost:hover {
+  background: var(--glass-sub-bg);
 }
 .btn.subtle {
   border-color: transparent;
@@ -227,21 +275,43 @@ button {
   background: var(--critical-soft);
   color: var(--critical-text);
 }
-.btn.sm {
-  min-height: 36px;
-  padding: 0 var(--space-3);
+.btn.danger:hover {
+  background: color-mix(in srgb, var(--critical) 26%, transparent);
+}
+/* Variante compacte : reste à 44px de haut pour la zone tactile. */
+.btn.sm,
+.btn.primary.sm {
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
   font-size: 0.875rem;
 }
 .btn.block {
   width: 100%;
 }
+
+/* Boutons ronds secondaires : 44 à 56px, en verre. */
 .btn.icon {
-  width: 44px;
+  width: var(--round-sm);
+  height: var(--round-sm);
+  min-height: 0;
   padding: 0;
   flex: none;
+  border-color: transparent;
 }
 .btn.icon.sm {
-  width: 36px;
+  width: var(--round-sm);
+  height: var(--round-sm);
+}
+.btn.icon.md {
+  width: var(--round-md);
+  height: var(--round-md);
+}
+.btn.icon.lg {
+  width: var(--round-lg);
+  height: var(--round-lg);
+}
+.btn.icon.primary {
+  padding: 0;
 }
 .btn svg {
   flex: none;
@@ -251,12 +321,12 @@ button {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
 }
 .field > label,
 .field-label {
-  font-size: 0.8125rem;
+  font-size: var(--fs-label);
   font-weight: 500;
   color: var(--text-2);
 }
@@ -264,11 +334,12 @@ button {
   color: var(--critical-text);
 }
 .field-hint {
-  font-size: 0.75rem;
+  font-size: var(--fs-small);
   color: var(--text-3);
 }
 .field-error {
-  font-size: 0.8125rem;
+  font-size: var(--fs-label);
+  font-weight: 500;
   color: var(--critical-text);
 }
 
@@ -276,14 +347,15 @@ button {
 .select,
 .textarea {
   width: 100%;
-  min-height: 46px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 1px solid var(--glass-sub-border);
+  border-radius: var(--radius-sub);
+  background: var(--glass-sub-bg);
   color: var(--text);
   /* 16px minimum empêche iOS de zoomer sur la page au focus. */
   font-size: 1rem;
+  font-weight: 500;
   transition:
     border-color var(--dur-fast),
     background var(--dur-fast);
@@ -291,6 +363,7 @@ button {
 .input::placeholder,
 .textarea::placeholder {
   color: var(--text-3);
+  font-weight: 400;
 }
 .input:hover,
 .select:hover,
@@ -300,9 +373,9 @@ button {
 .input:focus-visible,
 .select:focus-visible,
 .textarea:focus-visible {
-  outline: none;
-  border-color: var(--focus);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-color: var(--glass-border);
 }
 .input[aria-invalid='true'],
 .select[aria-invalid='true'],
@@ -310,17 +383,17 @@ button {
   border-color: var(--critical);
 }
 .textarea {
-  min-height: 88px;
+  min-height: 96px;
   resize: vertical;
 }
 .select {
   appearance: none;
-  padding-right: 36px;
+  padding-right: 40px;
   background-image:
-    linear-gradient(45deg, transparent 50%, var(--text-3) 50%), linear-gradient(135deg, var(--text-3) 50%, transparent 50%);
+    linear-gradient(45deg, transparent 50%, var(--text-2) 50%), linear-gradient(135deg, var(--text-2) 50%, transparent 50%);
   background-position:
-    calc(100% - 18px) 50%,
-    calc(100% - 13px) 50%;
+    calc(100% - 22px) 50%,
+    calc(100% - 17px) 50%;
   background-size:
     5px 5px,
     5px 5px;
@@ -335,15 +408,16 @@ input[type='date'].input {
   position: relative;
 }
 .input-unit .input {
-  padding-right: 48px;
+  padding-right: 52px;
 }
 .input-unit .unit {
   position: absolute;
-  right: 12px;
+  right: 16px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: 0.875rem;
+  font-weight: 500;
   pointer-events: none;
 }
 
@@ -354,6 +428,113 @@ input[type='date'].input {
 }
 .form-grid .full {
   grid-column: 1 / -1;
+}
+/* Champs côte à côte alignés sur trois lignes communes (libellé, champ, aide) : un libellé sur deux lignes ou une
+   aide sous un seul des deux champs ne décale plus l'autre en escalier. Sans subgrid : alignement en haut. */
+.form-grid {
+  align-items: start;
+}
+@supports (grid-template-rows: subgrid) {
+  .form-grid {
+    row-gap: 0;
+    margin-bottom: calc(-1 * var(--space-3));
+  }
+  .form-grid > * {
+    margin-bottom: var(--space-3);
+  }
+  .form-grid > .field {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    margin-bottom: 0;
+  }
+  .form-grid > .field > * {
+    grid-column: 1;
+  }
+  .form-grid > .field > :first-child {
+    grid-row: 1;
+    align-self: end;
+    padding-bottom: var(--space-2);
+  }
+  .form-grid > .field > :nth-child(2) {
+    grid-row: 2;
+  }
+  .form-grid > .field > .field-hint,
+  .form-grid > .field > .field-error {
+    grid-row: 3;
+    margin-top: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+  /* Réserve l'espacement sous chaque champ, qu'il ait une aide ou non. */
+  .form-grid > .field::after {
+    content: '';
+    grid-row: 3;
+    grid-column: 1;
+    margin-bottom: var(--space-3);
+  }
+}
+
+/* Boutons d'un formulaire : tous à 58px de haut, Annuler et Enregistrer de même largeur (même marge intérieure),
+   corbeille ronde de même hauteur à gauche. */
+.entity-form {
+  container-type: inline-size;
+}
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+.form-actions > .btn {
+  flex: 1 1 0;
+  min-height: var(--btn-primary-h);
+  padding-inline: var(--space-4);
+}
+.form-actions > .btn.icon {
+  flex: none;
+  width: var(--btn-primary-h);
+  height: var(--btn-primary-h);
+  padding: 0;
+}
+/* Trop étroit pour trois boutons : corbeille et Annuler, puis Enregistrer sur toute la largeur. */
+@container (max-width: 22rem) {
+  .form-actions:has(> .btn.icon) > .btn.primary {
+    flex-basis: 100%;
+  }
+}
+@container (max-width: 15rem) {
+  .form-actions > .btn:not(.icon) {
+    flex-basis: 100%;
+  }
+}
+/* Rangée de boutons côte à côte : même hauteur, même si l'un est le bouton principal. */
+.row > .btn.primary.grow ~ .btn.grow,
+.row > .btn.grow:has(~ .btn.primary.grow) {
+  min-height: var(--btn-primary-h);
+}
+/* Actions de même niveau (ex. « + Programme », « + Séance type ») : même largeur, empilées si l'écran est étroit. */
+.btn-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-2);
+}
+/* Bouton accolé à un champ (recherche, ajout) : même hauteur que le champ. */
+.field-row {
+  align-items: stretch;
+}
+.field-row > .btn {
+  min-height: 52px;
+}
+.field-row > .btn.icon {
+  width: 52px;
+  height: auto;
+}
+/* Sur petit écran, une liste déroulante prend toute la ligne : ses libellés longs ne sont plus coupés. */
+@media (max-width: 419px) {
+  .form-grid > :has(> select, select) {
+    grid-column: 1 / -1;
+  }
 }
 
 .switch {
@@ -367,8 +548,8 @@ input[type='date'].input {
 .switch input {
   appearance: none;
   flex: none;
-  width: 46px;
-  height: 28px;
+  width: 52px;
+  height: 32px;
   margin: 0;
   border-radius: var(--radius-full);
   background: var(--surface-3);
@@ -379,20 +560,20 @@ input[type='date'].input {
 .switch input::after {
   content: '';
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 22px;
-  height: 22px;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--text);
   transition: transform var(--dur) var(--ease-out);
 }
 .switch input:checked {
-  background: var(--accent);
+  background: var(--red);
 }
 .switch input:checked::after {
-  transform: translateX(18px);
-  background: var(--accent-ink);
+  transform: translateX(20px);
+  background: var(--text);
 }
 
 /* Sélecteur de note de 1 à 5 */
@@ -402,9 +583,9 @@ input[type='date'].input {
   gap: 6px;
 }
 .score button {
-  min-height: 44px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  min-height: 48px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
   background: var(--surface-2);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -413,14 +594,14 @@ input[type='date'].input {
     border-color var(--dur-fast);
 }
 .score button[aria-pressed='true'] {
-  border-color: transparent;
-  background: var(--accent);
-  color: var(--accent-ink);
+  border-color: var(--selected-border);
+  background: var(--selected-bg);
+  color: var(--text);
 }
 .score-scale {
   display: flex;
   justify-content: space-between;
-  font-size: 0.75rem;
+  font-size: var(--fs-small);
   color: var(--text-3);
 }
 

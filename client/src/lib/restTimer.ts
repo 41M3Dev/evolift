@@ -4,11 +4,18 @@
 export interface RestState {
   endsAt: number;
   totalSec: number;
+  /** Millisecondes restantes au moment de la pause ; null quand le minuteur tourne. */
+  pausedMs: number | null;
 }
 
 let state: RestState | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
+
+/** Millisecondes restantes, en tenant compte d'une éventuelle pause. */
+export function remainingMs(rest: RestState, now = Date.now()): number {
+  return Math.max(0, rest.pausedMs ?? rest.endsAt - now);
+}
 
 export const restTimer = {
   subscribe(listener: () => void): () => void {
@@ -18,12 +25,26 @@ export const restTimer = {
   get: (): RestState | null => state,
   start(seconds: number): void {
     if (seconds <= 0) return;
-    state = { endsAt: Date.now() + seconds * 1000, totalSec: seconds };
+    state = { endsAt: Date.now() + seconds * 1000, totalSec: seconds, pausedMs: null };
     emit();
   },
   add(seconds: number): void {
     if (!state) return;
-    state = { endsAt: state.endsAt + seconds * 1000, totalSec: state.totalSec + seconds };
+    const ms = seconds * 1000;
+    state =
+      state.pausedMs != null
+        ? { ...state, pausedMs: state.pausedMs + ms, totalSec: state.totalSec + seconds }
+        : { ...state, endsAt: state.endsAt + ms, totalSec: state.totalSec + seconds };
+    emit();
+  },
+  pause(): void {
+    if (!state || state.pausedMs != null) return;
+    state = { ...state, pausedMs: remainingMs(state) };
+    emit();
+  },
+  resume(): void {
+    if (!state || state.pausedMs == null) return;
+    state = { ...state, endsAt: Date.now() + state.pausedMs, pausedMs: null };
     emit();
   },
   stop(): void {

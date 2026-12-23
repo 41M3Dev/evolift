@@ -2,11 +2,12 @@ import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { CloudOff } from 'lucide-react';
 import { useAuth } from './auth/AuthContext.tsx';
-import { AppShell, MorePage } from './components/AppShell.tsx';
+import { AppShell, ProfilePage } from './components/AppShell.tsx';
 import { Empty, Loading } from './components/ui.tsx';
 import { UpdatePrompt } from './components/UpdatePrompt.tsx';
 import { useSettings, useSync } from './db/hooks.ts';
 import { LoginPage, RegisterPage } from './features/auth/AuthPages.tsx';
+import { WelcomePage } from './features/auth/WelcomePage.tsx';
 
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage.tsx'));
 const BodyPage = lazy(() => import('./features/body/BodyPage.tsx'));
@@ -79,9 +80,10 @@ function Screens() {
   if (status === 'anonymous') {
     return (
       <Routes>
+        <Route path="/" element={<WelcomePage />} />
         <Route path="/connexion" element={<LoginPage />} />
         <Route path="/inscription" element={<RegisterPage />} />
-        <Route path="*" element={<Navigate to="/connexion" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     );
   }
@@ -105,7 +107,8 @@ function Screens() {
             <Route path="/analyses" element={<AnalyticsPage />} />
             <Route path="/donnees" element={<DataPage />} />
             <Route path="/reglages" element={<SettingsPage />} />
-            <Route path="/plus" element={<MorePage />} />
+            <Route path="/profil" element={<ProfilePage />} />
+            <Route path="/plus" element={<Navigate to="/profil" replace />} />
             <Route path="/connexion" element={<Navigate to="/" replace />} />
             <Route path="/inscription" element={<Navigate to="/" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />

@@ -23,8 +23,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'any',
-        background_color: '#0b0c0d',
-        theme_color: '#0b0c0d',
+        background_color: '#0f0a0a',
+        theme_color: '#0f0a0a',
         categories: ['health', 'fitness', 'sports'],
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
@@ -38,7 +38,7 @@ export default defineConfig({
       },
       workbox: {
         // Pré-cache de toute la structure de l'app : chaque écran fonctionne hors ligne après la première visite.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp,woff2}'],
         navigateFallback: '/index.html',
         // Les appels API ne sont jamais servis depuis le cache : les données vivent dans IndexedDB et sont synchronisées.
         navigateFallbackDenylist: [/^\/api\//],

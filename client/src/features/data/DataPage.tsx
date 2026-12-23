@@ -331,7 +331,7 @@ function SyncTab() {
 export default function DataPage() {
   const [tab, setTab] = useTabParam(TABS);
   return (
-    <Page title="Données" subtitle="Export, import, sauvegarde et synchronisation">
+    <Page back="/profil" backOn="mobile" title="Données" subtitle="Export, import, sauvegarde et synchronisation">
       <div className="tabs" role="tablist" aria-label="Sections données">
         {TABS.map((t) => (
           <button key={t.value} type="button" role="tab" className="tab" aria-selected={tab === t.value} onClick={() => setTab(t.value)}>

@@ -4,7 +4,7 @@ import { GOAL_STATUSES, GOAL_STATUS_LABELS, GOAL_TYPES, GOAL_TYPE_LABELS, type G
 import { ChartCard, SERIES_COLORS, TimeChart } from '../../components/charts.tsx';
 import { EntityForm, type FieldDef, type Values } from '../../components/EntityForm.tsx';
 import { useConfirm, useToast } from '../../components/Toast.tsx';
-import { Card, Chips, Empty, Loading, Page, Progress, Sheet } from '../../components/ui.tsx';
+import { Card, Chips, Empty, Loading, Page, Progress, Sheet, useSessionState } from '../../components/ui.tsx';
 import { useRows, useSettings, useTraining } from '../../db/hooks.ts';
 import { removeRow, saveRow } from '../../db/repo.ts';
 import {
@@ -213,7 +213,7 @@ function GoalCard({ goal, progress, onOpen }: { goal: Goal; progress: GoalProgre
           </strong>
           <span className="small secondary">Cible {fmt(goal.targetValue)}</span>
         </div>
-        <Progress ratio={progress.ratio} label={`Progression : ${goal.title}`} />
+        <Progress ratio={progress.ratio} className={goal.status === 'achieved' || progress.ratio >= 1 ? 'good' : ''} label={`Progression : ${goal.title}`} />
         <span className="small muted">
           {Math.round(progress.ratio * 100)} % du chemin
           {progress.current == null && ' · aucune donnée depuis le début'}
@@ -294,7 +294,7 @@ function GoalDetail({ goal, progress, onEdit, onClose }: { goal: Goal; progress:
 export default function GoalsPage() {
   const goals = useRows('goals');
   const sources = useGoalSources();
-  const [filter, setFilter] = useState<'active' | 'achieved' | 'abandoned' | 'all'>('active');
+  const [filter, setFilter] = useSessionState<'active' | 'achieved' | 'abandoned' | 'all'>('objectifs.statut', 'active');
   const [editing, setEditing] = useState<Goal | 'new' | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
 
@@ -311,6 +311,8 @@ export default function GoalsPage() {
   return (
     <Page
       title="Objectifs"
+      back="/profil"
+      backOn="mobile"
       subtitle="Plusieurs objectifs peuvent être suivis en parallèle"
       actions={
         <button type="button" className="btn primary" onClick={() => setEditing('new')}>
@@ -319,6 +321,7 @@ export default function GoalsPage() {
       }
     >
       <Chips
+        wrap
         label="Statut"
         options={[
           { value: 'active', label: 'En cours' },

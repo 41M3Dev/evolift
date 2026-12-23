@@ -121,7 +121,7 @@ function MealSheet(props: { open: boolean; onClose: () => void; date: string; en
             </select>
           </label>
           <div className="input-unit">
-            <input type="search" className="input" placeholder="Rechercher dans mes aliments" aria-label="Rechercher un aliment" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input type="search" className="input" placeholder="Rechercher un aliment" aria-label="Rechercher un aliment" value={query} onChange={(e) => setQuery(e.target.value)} />
             <span className="unit" aria-hidden>
               <Search size={16} />
             </span>
@@ -364,7 +364,7 @@ function DayTab({ date, setDate }: { date: string; setDate: (d: string) => void 
           <div className="list">
             {dayWater.map((w) => (
               <div key={w.id} className="list-item">
-                <Droplet size={16} aria-hidden style={{ color: 'var(--series-1)' }} />
+                <Droplet size={16} aria-hidden style={{ color: 'var(--violet-text)' }} />
                 <span className="list-item-main num">{w.amountMl} ml</span>
                 <button type="button" className="btn ghost icon sm" aria-label={`Supprimer ${w.amountMl} ml`} onClick={() => void removeRow('water_logs', w.id)}>
                   <Trash2 size={16} aria-hidden />
@@ -601,7 +601,7 @@ export default function NutritionPage() {
   const [tab, setTab] = useTabParam(TABS);
   const [date, setDate] = useState(today());
   return (
-    <Page title="Nutrition" subtitle="Calories, macronutriments et hydratation">
+    <Page back="/profil" backOn="mobile" title="Nutrition" subtitle="Calories, macronutriments et hydratation">
       <div className="tabs" role="tablist" aria-label="Sections nutrition">
         {TABS.map((t) => (
           <button key={t.value} type="button" role="tab" className="tab" aria-selected={tab === t.value} onClick={() => setTab(t.value)}>

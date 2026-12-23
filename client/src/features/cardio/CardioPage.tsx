@@ -13,7 +13,7 @@ import { BarsChart, ChartCard, SERIES_COLORS, TimeChart } from '../../components
 import { EntityForm, type FieldDef, type Values } from '../../components/EntityForm.tsx';
 import { PeriodPicker, usePeriodState } from '../../components/PeriodPicker.tsx';
 import { useConfirm } from '../../components/Toast.tsx';
-import { Card, Chips, Delta, Empty, Loading, Page, Sheet, useTabParam } from '../../components/ui.tsx';
+import { Card, Chips, Delta, Empty, Loading, Page, Sheet, useSessionState, useTabParam } from '../../components/ui.tsx';
 import type { LocalRow } from '../../db/db.ts';
 import { useRows, useSettings } from '../../db/hooks.ts';
 import { removeRow, saveRow } from '../../db/repo.ts';
@@ -120,7 +120,7 @@ export function ActivitySheet(props: { open: boolean; onClose: () => void; row: 
 }
 
 function ActivitiesTab({ rows, onEdit }: { rows: CardioActivity[]; onEdit: (row: CardioActivity) => void }) {
-  const [type, setType] = useState<'all' | CardioType>('all');
+  const [type, setType] = useSessionState<'all' | CardioType>('cardio.activites.type', 'all');
   const [limit, setLimit] = useState(40);
   const list = sortActivities(rows)
     .reverse()
@@ -142,7 +142,7 @@ function ActivitiesTab({ rows, onEdit }: { rows: CardioActivity[]; onEdit: (row:
               const p = pace(r);
               return (
                 <button key={r.id} type="button" className="list-item" onClick={() => onEdit(r)}>
-                  <span className="list-icon">
+                  <span className="list-icon good">
                     <Activity size={18} aria-hidden />
                   </span>
                   <span className="list-item-main">
@@ -177,13 +177,13 @@ function ActivitiesTab({ rows, onEdit }: { rows: CardioActivity[]; onEdit: (row:
 }
 
 function StatsTab({ rows }: { rows: CardioActivity[] }) {
-  const period = usePeriodState('3m');
+  const period = usePeriodState('3m', 'cardio.statistiques');
   const keys = useMemo(() => {
     const seen = new Map<string, string>();
     for (const r of rows) seen.set(activityKey(r), activityLabel(r));
     return [...seen.entries()].map(([value, label]) => ({ value, label }));
   }, [rows]);
-  const [key, setKey] = useState('all');
+  const [key, setKey] = useSessionState('cardio.statistiques.activite', 'all');
   const selected = rows.filter((r) => key === 'all' || activityKey(r) === key);
   const inRange = sortActivities(selected).filter((r) => inPeriod(r.date, period.period));
   const summary = cardioSummary(inRange);
@@ -209,7 +209,8 @@ function StatsTab({ rows }: { rows: CardioActivity[] }) {
     <div className="stack">
       <PeriodPicker state={period} />
       <Chips label="Activité" options={[{ value: 'all', label: 'Toutes' }, ...keys]} value={key} onChange={setKey} />
-      <div className="grid" style={{ ['--min' as string]: '140px' }}>
+      <div className="card">
+        <div className="stat-group auto">
         <div className="card stat">
           <span className="stat-label">Activités</span>
           <span className="stat-value num">{summary.count}</span>
@@ -235,6 +236,7 @@ function StatsTab({ rows }: { rows: CardioActivity[] }) {
           <span className="stat-foot">
             {trend && <Delta value={-trend.change * 100} unit="%" goodWhen="up" label="vitesse, 2ᵉ moitié vs 1ʳᵉ" />}
           </span>
+        </div>
         </div>
       </div>
 
@@ -307,7 +309,7 @@ function EventsTab() {
     const days = diffDays(today(), e.eventDate);
     return (
       <Link key={e.id} to={`/cardio/evenement/${e.id}`} className="list-item">
-        <span className="list-icon accent">
+        <span className={`list-icon ${e.status === 'upcoming' ? 'info' : e.status === 'done' ? 'good' : ''}`}>
           <Flag size={18} aria-hidden />
         </span>
         <span className="list-item-main">
@@ -318,7 +320,7 @@ function EventsTab() {
           </span>
         </span>
         <span className="list-item-end small">
-          {e.status === 'upcoming' ? (days >= 0 ? <strong>J-{days}</strong> : <span className="badge warn">Date passée</span>) : <span className="badge">{EVENT_STATUS_LABELS[e.status]}</span>}
+          {e.status === 'upcoming' ? (days >= 0 ? <span className="badge info">J-{days}</span> : <span className="badge bad">Date passée</span>) : <span className={`badge ${e.status === 'done' ? 'good' : ''}`}>{EVENT_STATUS_LABELS[e.status]}</span>}
         </span>
       </Link>
     );
@@ -412,6 +414,8 @@ export default function CardioPage() {
   return (
     <Page
       title="Cardio"
+      back="/profil"
+      backOn="mobile"
       subtitle="Course, vélo, rameur, marche… et préparation d’événements"
       actions={
         <button type="button" className="btn primary" onClick={() => setEditing('new')}>

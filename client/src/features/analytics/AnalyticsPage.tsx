@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router';
-import { ChartColumn, Info } from 'lucide-react';
+import { ChartColumn, Check, CircleHelp, Info, Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { MUSCLE_GROUP_LABELS, type MuscleGroup } from '@korvyxa/shared';
 import { BarsChart, ChartCard, SERIES_COLORS, TimeChart } from '../../components/charts.tsx';
 import { PeriodPicker, usePeriodState } from '../../components/PeriodPicker.tsx';
-import { Card, Delta, Empty, Loading, Page, useTabParam } from '../../components/ui.tsx';
+import { Card, Delta, Empty, Loading, Page, useSessionState, useTabParam } from '../../components/ui.tsx';
 import { useRows, useTraining } from '../../db/hooks.ts';
 import { series as bodySeries } from '../../domain/body.ts';
 import { GAP_THRESHOLD_DAYS, comparePeriods, regularity, type AllData, type ComparisonRow } from '../../domain/insights.ts';
@@ -15,10 +15,10 @@ import { bucketFor, bucketStart, bucketsIn, inPeriod, periodLength, previousPeri
 import { groupBy } from '../../lib/stats.ts';
 
 const TABS = [
-  { value: 'periodes', label: 'Comparer des périodes' },
+  { value: 'periodes', label: 'Périodes' },
   { value: 'entrainement', label: 'Entraînement' },
   { value: 'regularite', label: 'Régularité' },
-  { value: 'physique', label: 'Physique vs performance' },
+  { value: 'physique', label: 'Physique / perf.' },
 ];
 
 function useAllData(): AllData | undefined {
@@ -42,9 +42,9 @@ function formatValue(row: ComparisonRow, value: number | null): string {
 }
 
 function PeriodsTab({ data }: { data: AllData }) {
-  const current = usePeriodState('30d');
-  const [mode, setMode] = useState<'previous' | 'custom'>('previous');
-  const [other, setOther] = useState<Period>(() => previousPeriod(current.period));
+  const current = usePeriodState('30d', 'analyses.periodes');
+  const [mode, setMode] = useSessionState<'previous' | 'custom'>('analyses.periodes.reference', 'previous');
+  const [other, setOther] = useSessionState<Period>('analyses.periodes.dates', () => previousPeriod(current.period));
   const reference = mode === 'previous' ? previousPeriod(current.period) : other;
   const rows = comparePeriods(data, reference, current.period);
   const groups = groupBy(rows, (r) => r.group);
@@ -117,7 +117,7 @@ function PeriodsTab({ data }: { data: AllData }) {
 }
 
 function TrainingTab({ data }: { data: AllData }) {
-  const period = usePeriodState('3m');
+  const period = usePeriodState('3m', 'analyses.entrainement');
   const index = data.training;
   const workouts = index.completed.filter((w) => inPeriod(w.date, period.period));
   const bucket = bucketFor(period.period);
@@ -197,10 +197,16 @@ function TrainingTab({ data }: { data: AllData }) {
           </Link>
         }
       >
-        <div className="grid two">
+        <div className="stat-group">
           {(['progress', 'plateau', 'regress', 'insufficient'] as const).map((t) => (
-            <div key={t} className="stat">
-              <span className="stat-label">{TREND_LABELS[t]}</span>
+            <div key={t} className={`stat tile trend-${t}`}>
+              <span className="stat-label">
+                {(() => {
+                  const TrendIcon = TREND_ICONS[t];
+                  return <TrendIcon size={15} aria-hidden />;
+                })()}
+                {TREND_LABELS[t]}
+              </span>
               <span className="stat-value num">{counts[t]}</span>
             </div>
           ))}
@@ -210,14 +216,18 @@ function TrainingTab({ data }: { data: AllData }) {
   );
 }
 
+/** Icône de chaque tendance : le sens ne passe jamais par la couleur seule. */
+const TREND_ICONS = { progress: TrendingUp, plateau: Minus, regress: TrendingDown, insufficient: CircleHelp } as const;
+
 function RegularityTab({ data }: { data: AllData }) {
-  const period = usePeriodState('6m');
+  const period = usePeriodState('6m', 'analyses.regularite');
   const reg = regularity(data, period.period, today());
   const weeks = reg.weeks.map((w) => ({ label: formatDay(w.start), sessions: w.sessions }));
   return (
     <div className="stack">
       <PeriodPicker state={period} />
-      <div className="grid" style={{ ['--min' as string]: '150px' }}>
+      <div className="card">
+        <div className="stat-group auto">
         <div className="card stat">
           <span className="stat-label">Séances / semaine</span>
           <span className="stat-value num">{reg.averagePerWeek != null ? formatNumber(reg.averagePerWeek, 1) : '—'}</span>
@@ -234,13 +244,26 @@ function RegularityTab({ data }: { data: AllData }) {
           <span className="stat-label">Dernière séance</span>
           <span className="stat-value num">{reg.daysSinceLast == null ? '—' : reg.daysSinceLast === 0 ? "Auj." : `${reg.daysSinceLast} j`}</span>
         </div>
+        </div>
       </div>
+      <Card title="Suivi de régularité" subtitle="Une case par semaine, cochée en vert dès qu’une séance a été faite.">
+        <ul className="regularity" aria-label="Semaines de la période">
+          {reg.weeks.map((w) => (
+            <li key={w.start} className={w.sessions > 0 ? 'on' : ''} title={`Semaine du ${formatDay(w.start)} : ${w.sessions} séance${w.sessions > 1 ? 's' : ''}`}>
+              {w.sessions > 0 && <Check size={12} strokeWidth={3} aria-hidden />}
+              <span className="sr-only">
+                Semaine du {formatDay(w.start)} : {w.sessions} séance{w.sessions > 1 ? 's' : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
       <ChartCard title="Séances par semaine" empty={reg.weeks.every((w) => w.sessions === 0)} table={{ columns: ['Semaine du', 'Séances'], rows: weeks.map((w) => [w.label, w.sessions]) }}>
-        <BarsChart data={weeks} series={[{ key: 'sessions', label: 'Séances', color: SERIES_COLORS[0]! }]} ariaLabel="Séances par semaine" />
+        <BarsChart data={weeks} series={[{ key: 'sessions', label: 'Séances', color: SERIES_COLORS[2]! }]} ariaLabel="Séances par semaine" />
       </ChartCard>
       <Card title="Interruptions" subtitle={`Périodes d’au moins ${GAP_THRESHOLD_DAYS} jours sans séance de musculation ni de cardio.`}>
         {reg.gaps.length === 0 ? (
-          <p className="small muted">Aucune interruption de cette durée sur la période.</p>
+          <p className="small secondary">Aucune interruption de cette durée sur la période.</p>
         ) : (
           reg.gaps.map((g) => (
             <div key={g.from} className="kv">
@@ -257,7 +280,7 @@ function RegularityTab({ data }: { data: AllData }) {
 }
 
 function PhysicalTab({ data }: { data: AllData }) {
-  const period = usePeriodState('6m');
+  const period = usePeriodState('6m', 'analyses.physique');
   const weight = bodySeries(data.measurements, 'weightKg', period.period);
   const fat = bodySeries(data.measurements, 'bodyFatPct', period.period);
   const index = data.training;

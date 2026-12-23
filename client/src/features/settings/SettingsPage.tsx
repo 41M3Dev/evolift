@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
-import { LogOut, Monitor, Moon, Plus, Sun, Trash2 } from 'lucide-react';
+import { LogOut, Plus, Trash2 } from 'lucide-react';
 import { changePasswordSchema, type UserProfile } from '@korvyxa/shared';
 import { useAuth } from '../../auth/AuthContext.tsx';
 import { EntityForm } from '../../components/EntityForm.tsx';
 import { useConfirm, useToast } from '../../components/Toast.tsx';
-import { Card, DurationInput, Field, KeyValue, Page, Segmented, Sheet } from '../../components/ui.tsx';
+import { Card, DurationInput, Field, KeyValue, Page, Segmented, Sheet, useUnsavedChanges } from '../../components/ui.tsx';
 import { useSettings, useSync } from '../../db/hooks.ts';
 import { ApiError, NetworkError, api } from '../../sync/api.ts';
 import { formatDateTime, formatDayYear } from '../../lib/dates.ts';
-import { getThemeChoice, setThemeChoice, type ThemeChoice } from '../../lib/theme.ts';
 import { TargetsSheet } from '../nutrition/NutritionPage.tsx';
 
 interface SessionInfo {
@@ -202,10 +201,10 @@ function DangerZone() {
 
 function PreferencesCard() {
   const { settings, update, ready } = useSettings();
-  const [theme, setTheme] = useState<ThemeChoice>(getThemeChoice());
   const [targetsOpen, setTargetsOpen] = useState(false);
   const [label, setLabel] = useState('');
   const [unit, setUnit] = useState('cm');
+  useUnsavedChanges(label.trim() !== '');
 
   const addMeasurement = async () => {
     const name = label.trim();
@@ -225,25 +224,6 @@ function PreferencesCard() {
 
   return (
     <>
-      <Card title="Apparence">
-        <Segmented
-          label="Thème"
-          value={theme}
-          onChange={(value) => {
-            setTheme(value);
-            setThemeChoice(value);
-          }}
-          options={[
-            { value: 'dark', label: 'Sombre' },
-            { value: 'light', label: 'Clair' },
-            { value: 'system', label: 'Système' },
-          ]}
-        />
-        <p className="small muted" style={{ marginTop: 8 }}>
-          {theme === 'dark' ? <Moon size={14} aria-hidden /> : theme === 'light' ? <Sun size={14} aria-hidden /> : <Monitor size={14} aria-hidden />} Réglage propre à cet appareil.
-        </p>
-      </Card>
-
       <Card title="Entraînement">
         <div className="field">
           <span className="field-label">Temps de repos par défaut entre les séries</span>
@@ -282,14 +262,14 @@ function PreferencesCard() {
             </div>
           ))}
           <form
-            className="row tight"
+            className="row tight field-row"
             onSubmit={(e) => {
               e.preventDefault();
               void addMeasurement();
             }}
           >
-            <input className="input grow" placeholder="Nom de la mesure" aria-label="Nom de la mesure" value={label} onChange={(e) => setLabel(e.target.value)} />
-            <input className="input" style={{ width: 80 }} aria-label="Unité" value={unit} onChange={(e) => setUnit(e.target.value)} />
+            <input className="input grow" placeholder="Nom" aria-label="Nom de la mesure" value={label} onChange={(e) => setLabel(e.target.value)} />
+            <input className="input" style={{ width: 72 }} placeholder="Unité" aria-label="Unité" value={unit} onChange={(e) => setUnit(e.target.value)} />
             <button type="submit" className="btn subtle icon" aria-label="Ajouter la mesure" disabled={!label.trim() || !ready}>
               <Plus size={18} aria-hidden />
             </button>
@@ -305,7 +285,7 @@ function PreferencesCard() {
 
 export default function SettingsPage() {
   return (
-    <Page title="Réglages">
+    <Page back="/profil" backOn="mobile" title="Réglages">
       <div className="grid wide" style={{ alignItems: 'start' }}>
         <div className="stack">
           <PreferencesCard />
