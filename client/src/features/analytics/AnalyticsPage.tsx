@@ -15,10 +15,10 @@ import { bucketFor, bucketStart, bucketsIn, inPeriod, periodLength, previousPeri
 import { groupBy } from '../../lib/stats.ts';
 
 const TABS = [
-  { value: 'periodes', label: 'Comparer des périodes' },
+  { value: 'periodes', label: 'Périodes' },
   { value: 'entrainement', label: 'Entraînement' },
   { value: 'regularite', label: 'Régularité' },
-  { value: 'physique', label: 'Physique vs performance' },
+  { value: 'physique', label: 'Physique / perf.' },
 ];
 
 function useAllData(): AllData | undefined {

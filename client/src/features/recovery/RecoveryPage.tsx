@@ -25,7 +25,7 @@ import { inPeriod } from '../../lib/periods.ts';
 const TABS = [
   { value: 'journal', label: 'Journal' },
   { value: 'tendances', label: 'Tendances' },
-  { value: 'performances', label: 'Lien avec l’entraînement' },
+  { value: 'performances', label: 'Lien entraînement' },
 ];
 
 const FIELDS: FieldDef[] = [

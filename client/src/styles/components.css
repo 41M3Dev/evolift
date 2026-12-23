@@ -361,30 +361,34 @@ a.tile:hover {
 }
 
 /* ---- Onglets, contrôle segmenté, puces ---- */
+/* Onglets et contrôles segmentés : quand les libellés ne tiennent pas sur une ligne, la rangée passe sur deux lignes
+   au lieu de défiler sous un fondu qui cachait le dernier libellé. Le rayon (moitié d'une rangée de 54px) donne la
+   même pilule qu'avant sur une ligne et des coins concentriques sur deux. */
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
-  overflow-x: auto;
-  scrollbar-width: none;
   padding: var(--space-1);
-  border-radius: var(--radius-full);
+  border-radius: calc(var(--tap) / 2 + var(--space-1) + 1px);
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
 }
-.tabs::-webkit-scrollbar {
-  display: none;
-}
 .tab {
   flex: 1 0 auto;
+  max-width: 100%;
   min-height: var(--tap);
-  padding: 0 var(--space-4);
+  padding: 6px var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-full);
   background: none;
   color: var(--text-2);
   font-weight: 600;
   font-size: 0.875rem;
-  white-space: nowrap;
+  line-height: 1.25;
+  /* Un libellé plus large que l'écran (texte système agrandi) passe à la ligne au lieu d'être coupé. */
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   transition:
     background var(--dur-fast),
     color var(--dur-fast);
@@ -401,29 +405,30 @@ a.tile:hover {
 /* Contrôle segmenté (Kg/Lbs, Cm/In, périodes…). */
 .seg {
   display: inline-flex;
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
   max-width: 100%;
   padding: var(--space-1);
   border: 1px solid var(--glass-sub-border);
-  border-radius: var(--radius-full);
+  border-radius: calc(var(--tap) / 2 + var(--space-1) + 1px);
   background: var(--glass-sub-bg);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.seg::-webkit-scrollbar {
-  display: none;
 }
 .seg button {
-  flex: none;
+  flex: 1 0 auto;
+  max-width: 100%;
   min-height: var(--tap);
   min-width: 52px;
-  padding: 0 var(--space-4);
+  padding: 6px var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-full);
   background: none;
   color: var(--text-2);
   font-size: 0.875rem;
   font-weight: 600;
-  white-space: nowrap;
+  line-height: 1.25;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   transition:
     background var(--dur-fast),
     color var(--dur-fast);
@@ -2154,17 +2159,13 @@ body.solid-screen::before {
   }
 }
 
-/* ---- Rangées défilantes (onglets, périodes, pastilles) ----
+/* ---- Rangées défilantes (pastilles) ----
    La barre de défilement est masquée : un fondu sur le bord droit indique qu'il reste des choix. */
 @media (max-width: 1023px) {
-  .tabs,
-  .seg,
   .chips:not(.wrap) {
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
     mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   }
-  .tabs::after,
-  .seg::after,
   .chips:not(.wrap)::after {
     content: '';
     flex: none;
