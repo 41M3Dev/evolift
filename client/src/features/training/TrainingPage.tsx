@@ -227,7 +227,7 @@ function HistoryTab({ index }: { index: TrainingIndex }) {
           </span>
         </Link>
       ))}
-      <div className="row tight">
+      <div className="row tight field-row">
         <div className="input-unit grow">
           <input type="search" className="input" placeholder="Rechercher" aria-label="Rechercher une séance" value={query} onChange={(e) => setQuery(e.target.value)} />
           <span className="unit" aria-hidden>
@@ -312,7 +312,7 @@ function ProgramsTab() {
 
   return (
     <div className="stack">
-      <div className="row tight wrap">
+      <div className="btn-group">
         <button type="button" className="btn subtle" onClick={() => setEditing('new')}>
           <Plus size={18} aria-hidden /> Programme
         </button>
@@ -409,7 +409,7 @@ function ExercisesTab({ index }: { index: TrainingIndex }) {
   if (!exercises) return <Loading />;
   return (
     <div className="stack">
-      <div className="row tight">
+      <div className="row tight field-row">
         <div className="input-unit grow">
           <input type="search" className="input" placeholder="Rechercher un exercice" aria-label="Rechercher un exercice" value={query} onChange={(e) => setQuery(e.target.value)} />
           <span className="unit" aria-hidden>

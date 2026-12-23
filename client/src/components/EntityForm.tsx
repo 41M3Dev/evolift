@@ -113,7 +113,7 @@ export function EntityForm(props: {
   };
 
   return (
-    <form ref={formRef} className="stack" onSubmit={submit} noValidate>
+    <form ref={formRef} className="stack entity-form" onSubmit={submit} noValidate>
       <div className="form-grid">
         {props.fields.map((field) => {
           if (field.visible && !field.visible(values)) return null;
@@ -247,18 +247,18 @@ export function EntityForm(props: {
         </p>
       )}
 
-      <div className="row tight">
+      <div className="form-actions">
         {props.onDelete && (
           <button type="button" className="btn danger icon" aria-label="Supprimer" onClick={props.onDelete}>
             <Trash2 size={18} aria-hidden />
           </button>
         )}
         {props.onCancel && (
-          <button type="button" className="btn subtle grow" onClick={props.onCancel}>
+          <button type="button" className="btn subtle" onClick={props.onCancel}>
             Annuler
           </button>
         )}
-        <button type="submit" className="btn primary grow" disabled={busy}>
+        <button type="submit" className="btn primary" disabled={busy}>
           {busy ? <span className="spinner" aria-hidden /> : null}
           {props.submitLabel ?? 'Enregistrer'}
         </button>

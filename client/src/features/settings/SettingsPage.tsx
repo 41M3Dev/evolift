@@ -262,7 +262,7 @@ function PreferencesCard() {
             </div>
           ))}
           <form
-            className="row tight"
+            className="row tight field-row"
             onSubmit={(e) => {
               e.preventDefault();
               void addMeasurement();

@@ -429,14 +429,106 @@ input[type='date'].input {
 .form-grid .full {
   grid-column: 1 / -1;
 }
-/* Un libellé sur deux lignes ne décale plus son champ : sans message dessous, le champ s'aligne en bas. */
-.form-grid > .field:not(:has(.field-hint, .field-error)) {
-  align-self: end;
+/* Champs côte à côte alignés sur trois lignes communes (libellé, champ, aide) : un libellé sur deux lignes ou une
+   aide sous un seul des deux champs ne décale plus l'autre en escalier. Sans subgrid : alignement en haut. */
+.form-grid {
+  align-items: start;
+}
+@supports (grid-template-rows: subgrid) {
+  .form-grid {
+    row-gap: 0;
+    margin-bottom: calc(-1 * var(--space-3));
+  }
+  .form-grid > * {
+    margin-bottom: var(--space-3);
+  }
+  .form-grid > .field {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    margin-bottom: 0;
+  }
+  .form-grid > .field > * {
+    grid-column: 1;
+  }
+  .form-grid > .field > :first-child {
+    grid-row: 1;
+    align-self: end;
+    padding-bottom: var(--space-2);
+  }
+  .form-grid > .field > :nth-child(2) {
+    grid-row: 2;
+  }
+  .form-grid > .field > .field-hint,
+  .form-grid > .field > .field-error {
+    grid-row: 3;
+    margin-top: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+  /* Réserve l'espacement sous chaque champ, qu'il ait une aide ou non. */
+  .form-grid > .field::after {
+    content: '';
+    grid-row: 3;
+    grid-column: 1;
+    margin-bottom: var(--space-3);
+  }
+}
+
+/* Boutons d'un formulaire : tous à 58px de haut, Annuler et Enregistrer de même largeur (même marge intérieure),
+   corbeille ronde de même hauteur à gauche. */
+.entity-form {
+  container-type: inline-size;
+}
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+.form-actions > .btn {
+  flex: 1 1 0;
+  min-height: var(--btn-primary-h);
+  padding-inline: var(--space-4);
+}
+.form-actions > .btn.icon {
+  flex: none;
+  width: var(--btn-primary-h);
+  height: var(--btn-primary-h);
+  padding: 0;
+}
+/* Trop étroit pour trois boutons : corbeille et Annuler, puis Enregistrer sur toute la largeur. */
+@container (max-width: 22rem) {
+  .form-actions:has(> .btn.icon) > .btn.primary {
+    flex-basis: 100%;
+  }
+}
+@container (max-width: 15rem) {
+  .form-actions > .btn:not(.icon) {
+    flex-basis: 100%;
+  }
 }
 /* Rangée de boutons côte à côte : même hauteur, même si l'un est le bouton principal. */
 .row > .btn.primary.grow ~ .btn.grow,
 .row > .btn.grow:has(~ .btn.primary.grow) {
   min-height: var(--btn-primary-h);
+}
+/* Actions de même niveau (ex. « + Programme », « + Séance type ») : même largeur, empilées si l'écran est étroit. */
+.btn-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-2);
+}
+/* Bouton accolé à un champ (recherche, ajout) : même hauteur que le champ. */
+.field-row {
+  align-items: stretch;
+}
+.field-row > .btn {
+  min-height: 52px;
+}
+.field-row > .btn.icon {
+  width: 52px;
+  height: auto;
 }
 /* Sur petit écran, une liste déroulante prend toute la ligne : ses libellés longs ne sont plus coupés. */
 @media (max-width: 419px) {

@@ -46,6 +46,11 @@
   min-height: 48px;
   padding-inline: var(--space-5);
 }
+/* Boutons ronds de l'en-tête à la hauteur du bouton retour et de l'action principale (48px). */
+.page-header .btn.icon {
+  width: var(--round-md);
+  height: var(--round-md);
+}
 .page-sub {
   color: var(--text-2);
   font-size: var(--fs-label);
@@ -641,6 +646,7 @@ button.list-item:hover {
   width: 100%;
   max-width: 560px;
   max-height: calc(100dvh - 24px - var(--safe-top));
+  container: sheet / inline-size;
   border: 1px solid var(--glass-border);
   border-bottom: 0;
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
@@ -677,12 +683,22 @@ button.list-item:hover {
 }
 .sheet-foot {
   display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-5) calc(var(--space-5) + var(--safe-bottom));
   border-top: 1px solid var(--border);
 }
+/* Annuler et l'action : même hauteur et même largeur ; l'un sous l'autre sur un écran très étroit. */
 .sheet-foot .btn {
-  flex: 1;
+  flex: 1 1 0;
+  min-height: var(--btn-primary-h);
+  padding-inline: var(--space-4);
+}
+@container sheet (max-width: 20rem) {
+  .sheet-foot .btn {
+    flex-basis: 100%;
+  }
 }
 @keyframes sheet-up {
   from {

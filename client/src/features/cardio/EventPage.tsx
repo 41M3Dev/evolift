@@ -128,7 +128,7 @@ export default function EventPage() {
             </div>
           ))}
           <form
-            className="row tight wrap"
+            className="row tight wrap field-row"
             onSubmit={(e) => {
               e.preventDefault();
               void addMilestone();
