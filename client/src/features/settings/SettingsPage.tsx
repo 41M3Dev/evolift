@@ -4,7 +4,7 @@ import { changePasswordSchema, type UserProfile } from '@korvyxa/shared';
 import { useAuth } from '../../auth/AuthContext.tsx';
 import { EntityForm } from '../../components/EntityForm.tsx';
 import { useConfirm, useToast } from '../../components/Toast.tsx';
-import { Card, DurationInput, Field, KeyValue, Page, Segmented, Sheet } from '../../components/ui.tsx';
+import { Card, DurationInput, Field, KeyValue, Page, Segmented, Sheet, useUnsavedChanges } from '../../components/ui.tsx';
 import { useSettings, useSync } from '../../db/hooks.ts';
 import { ApiError, NetworkError, api } from '../../sync/api.ts';
 import { formatDateTime, formatDayYear } from '../../lib/dates.ts';
@@ -204,6 +204,7 @@ function PreferencesCard() {
   const [targetsOpen, setTargetsOpen] = useState(false);
   const [label, setLabel] = useState('');
   const [unit, setUnit] = useState('cm');
+  useUnsavedChanges(label.trim() !== '');
 
   const addMeasurement = async () => {
     const name = label.trim();

@@ -1,10 +1,11 @@
 // Briques de présentation partagées par tous les écrans.
-import { useCallback, useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, Minus, X } from 'lucide-react';
 import { formatClock, formatNumber, formatSigned, parseClock, parseNumber } from '../lib/format.ts';
 import { useIsDesktop } from '../lib/useIsDesktop.ts';
+import { useConfirm } from './Toast.tsx';
 
 type Icon = ComponentType<{ size?: number | string; strokeWidth?: number | string; 'aria-hidden'?: boolean }>;
 
@@ -17,11 +18,56 @@ type Icon = ComponentType<{ size?: number | string; strokeWidth?: number | strin
  */
 export function useGoBack(fallback: string): () => void {
   const navigate = useNavigate();
-  return () => {
+  const confirmLeave = useConfirmLeave();
+  return async () => {
+    if (dirtyForms.size > 0 && !(await confirmLeave())) return;
     const idx = (window.history.state as { idx?: number } | null)?.idx;
     if (typeof idx === 'number' && idx > 0) navigate(-1);
     else navigate(fallback, { replace: true });
   };
+}
+
+// ---------- Modifications non enregistrées ----------
+
+/** Formulaires modifiés et non enregistrés, sur tout l'écran. */
+const dirtyForms = new Set<symbol>();
+
+interface SheetGuard {
+  register(id: symbol): () => void;
+}
+const SheetGuardContext = createContext<SheetGuard | null>(null);
+
+function useConfirmLeave(): () => Promise<boolean> {
+  const confirm = useConfirm();
+  return () =>
+    confirm({
+      title: 'Quitter sans enregistrer ?',
+      message: 'Les modifications de ce formulaire seront perdues.',
+      confirmLabel: 'Quitter',
+      danger: true,
+    });
+}
+
+/**
+ * Signale un formulaire modifié : le bouton Retour et la fermeture du panneau qui le contient (croix, fond, Échap)
+ * demandent alors confirmation, et le navigateur prévient avant un rechargement ou une fermeture d'onglet.
+ * Un bouton Annuler explicite ferme sans confirmation.
+ */
+export function useUnsavedChanges(dirty: boolean) {
+  const sheet = useContext(SheetGuardContext);
+  useEffect(() => {
+    if (!dirty) return;
+    const id = Symbol('formulaire');
+    dirtyForms.add(id);
+    const unregister = sheet?.register(id);
+    const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => {
+      dirtyForms.delete(id);
+      unregister?.();
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    };
+  }, [dirty, sheet]);
 }
 
 /** Bouton retour commun : rond, en haut à gauche, 48px. */
@@ -338,6 +384,9 @@ export function Chips<V extends string>(props: { options: Option<V>[]; value: V;
 
 // ---------- Panneau (sheet) ----------
 
+/** Panneaux ouverts, du plus ancien au plus récent. */
+const openSheets: symbol[] = [];
+
 export function Sheet(props: {
   open: boolean;
   onClose: () => void;
@@ -349,14 +398,36 @@ export function Sheet(props: {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const { open, onClose } = props;
+  const confirmLeave = useConfirmLeave();
+  const dirty = useRef(new Set<symbol>());
+  const guard = useMemo<SheetGuard>(
+    () => ({
+      register(id) {
+        dirty.current.add(id);
+        return () => dirty.current.delete(id);
+      },
+    }),
+    [],
+  );
+  // Fermeture sans passer par les boutons du formulaire : confirmation si une saisie serait perdue.
+  const requestClose = useCallback(async () => {
+    if (dirty.current.size > 0 && !(await confirmLeave())) return;
+    onClose();
+  }, [confirmLeave, onClose]);
+  // Lu par l'écouteur clavier sans le réinstaller à chaque rendu du parent (sinon le focus repartirait au début).
+  const requestCloseRef = useRef(requestClose);
+  requestCloseRef.current = requestClose;
 
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
+    const id = Symbol('panneau');
+    openSheets.push(id);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      // Panneaux superposés (confirmation au-dessus d'un formulaire) : Échap ne ferme que celui du dessus.
+      if (event.key === 'Escape' && openSheets[openSheets.length - 1] === id) {
         event.stopPropagation();
-        onClose();
+        void requestCloseRef.current();
       }
     };
     document.addEventListener('keydown', onKey);
@@ -365,18 +436,19 @@ export function Sheet(props: {
     // Déplacer le focus dans la boîte de dialogue, sauf si un champ à l'intérieur l'a déjà pris (autoFocus).
     if (!ref.current?.contains(document.activeElement)) ref.current?.focus();
     return () => {
+      openSheets.splice(openSheets.indexOf(id), 1);
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = overflow;
       previous?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return createPortal(
     <div
       className="sheet-backdrop"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) void requestClose();
       }}
     >
       <div
@@ -389,11 +461,13 @@ export function Sheet(props: {
       >
         <div className="sheet-head">
           <h2 id={titleId}>{props.title}</h2>
-          <button type="button" className="btn icon" aria-label="Fermer" onClick={onClose}>
+          <button type="button" className="btn icon" aria-label="Fermer" onClick={() => void requestClose()}>
             <X size={20} aria-hidden />
           </button>
         </div>
-        <div className="sheet-body">{props.children}</div>
+        <SheetGuardContext.Provider value={guard}>
+          <div className="sheet-body">{props.children}</div>
+        </SheetGuardContext.Provider>
         {props.footer && <div className="sheet-foot">{props.footer}</div>}
       </div>
     </div>,
