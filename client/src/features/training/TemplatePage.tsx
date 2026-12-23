@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { ArrowDown, ArrowLeft, ArrowUp, Dumbbell, ListOrdered, Pencil, Play, Plus, Timer, Trash2, Trophy } from 'lucide-react';
+import { ArrowDown, ArrowUp, Dumbbell, ListOrdered, Pencil, Play, Plus, Timer, Trash2, Trophy } from 'lucide-react';
 import { MUSCLE_GROUP_LABELS, WORKOUT_CATEGORIES, WORKOUT_CATEGORY_LABELS } from '@korvyxa/shared';
 import { EntityForm } from '../../components/EntityForm.tsx';
 import { useConfirm, useToast } from '../../components/Toast.tsx';
-import { Card, Empty, InfoChip, Loading, Page, Sheet } from '../../components/ui.tsx';
+import { BackButton, Card, Empty, InfoChip, Loading, Page, Sheet } from '../../components/ui.tsx';
 import type { LocalRow } from '../../db/db.ts';
 import { useRow, useRows, useRowsWhere, useSettings, useTraining } from '../../db/hooks.ts';
 import { recordsOfWorkout } from '../../domain/training.ts';
@@ -87,14 +87,7 @@ export default function TemplatePage() {
         /* Ordinateur : en-tête d'origine (titre, sous-titre, actions), sans grande photo. */
         <header className="page-header">
           <div className="row tight grow">
-            <button
-              type="button"
-              className="btn icon md"
-              aria-label="Retour"
-              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/entrainement?onglet=programmes'))}
-            >
-              <ArrowLeft size={20} aria-hidden />
-            </button>
+            <BackButton fallback="/entrainement?onglet=programmes" />
             <div className="grow">
               <h1 tabIndex={-1}>{template.name}</h1>
               <p className="page-sub">
@@ -124,14 +117,7 @@ export default function TemplatePage() {
         <div className="session-hero" style={{ ['--photo' as string]: `url(${SESSION_PHOTO})` }}>
           <Dumbbell className="session-hero-icon" size={64} strokeWidth={1.2} aria-hidden />
           <div className="session-hero-bar">
-            <button
-              type="button"
-              className="btn icon md"
-              aria-label="Retour"
-              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/entrainement?onglet=programmes'))}
-            >
-              <ArrowLeft size={20} aria-hidden />
-            </button>
+            <BackButton fallback="/entrainement?onglet=programmes" />
             <span className="row tight">
               <button type="button" className="btn icon md" aria-label="Modifier la séance type" onClick={() => setEditing(true)}>
                 <Pencil size={18} aria-hidden />

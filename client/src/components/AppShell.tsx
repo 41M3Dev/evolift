@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, NavLink, useLocation, useNavigate, useNavigationType } from 'react-router';
 import {
   Activity,
   ChartColumn,
@@ -219,6 +219,83 @@ function Sidebar({ onAdd }: { onAdd: () => void }) {
   );
 }
 
+/** Positions de scroll par entrée d'historique, pour la session en cours. */
+const scrollPositions = new Map<string, number>();
+
+/**
+ * Nouvel écran : retour en haut, et focus sur le titre pour les lecteurs d'écran.
+ * Retour arrière (bouton Retour ou geste système) : l'écran retrouve sa position de scroll. Les données se chargent
+ * de façon asynchrone, donc la position est réappliquée jusqu'à ce que la page soit assez haute (1,5 s au plus),
+ * et abandonnée dès que l'utilisateur fait défiler lui-même.
+ */
+function useScrollRestoration(mainRef: React.RefObject<HTMLElement | null>) {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const keyRef = useRef(location.key);
+  const previousPath = useRef<string | null>(null);
+
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => scrollPositions.set(keyRef.current, window.scrollY));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  // Avant le prochain évènement de scroll : la page qui vient d'être remplacée ne doit pas enregistrer sa position
+  // tronquée sous sa propre entrée.
+  useLayoutEffect(() => {
+    keyRef.current = location.key;
+  }, [location.key]);
+
+  useEffect(() => {
+    const pathChanged = previousPath.current !== null && previousPath.current !== location.pathname;
+    const first = previousPath.current === null;
+    previousPath.current = location.pathname;
+    // Changement d'onglet ou de filtre dans la même page (remplacement d'URL) : on ne bouge pas.
+    if (!first && !pathChanged && navigationType !== 'POP') return;
+
+    const focusTitle = () => mainRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+    const target = navigationType === 'POP' ? scrollPositions.get(location.key) : undefined;
+    if (target === undefined || target === 0) {
+      if (pathChanged || first) window.scrollTo(0, 0);
+      focusTitle();
+      return;
+    }
+
+    let cancelled = false;
+    const stop = () => {
+      cancelled = true;
+    };
+    window.addEventListener('wheel', stop, { passive: true, once: true });
+    window.addEventListener('touchstart', stop, { passive: true, once: true });
+    window.addEventListener('keydown', stop, { once: true });
+    const started = performance.now();
+    let frame = 0;
+    const apply = () => {
+      if (cancelled) return;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      window.scrollTo(0, Math.min(target, Math.max(0, max)));
+      if (max < target && performance.now() - started < 1500) frame = requestAnimationFrame(apply);
+    };
+    focusTitle();
+    apply();
+    return () => {
+      stop();
+      cancelAnimationFrame(frame);
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchstart', stop);
+      window.removeEventListener('keydown', stop);
+    };
+  }, [location.key, location.pathname, navigationType, mainRef]);
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const [reloginOpen, setReloginOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
@@ -240,11 +317,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }, [sync.online, toast]);
 
-  // Nouvel écran : retour en haut, et focus sur le titre pour les utilisateurs de lecteur d'écran.
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    mainRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
-  }, [location.pathname]);
+  useScrollRestoration(mainRef);
 
   // Sur mobile, la séance en cours est un écran immersif : pas de barre flottante, la barre de repos prend le bas.
   // Sur ordinateur, la barre latérale reste affichée.

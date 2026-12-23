@@ -4,8 +4,35 @@ import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, Minus, X } from 'lucide-react';
 import { formatClock, formatNumber, formatSigned, parseClock, parseNumber } from '../lib/format.ts';
+import { useIsDesktop } from '../lib/useIsDesktop.ts';
 
 type Icon = ComponentType<{ size?: number | string; strokeWidth?: number | string; 'aria-hidden'?: boolean }>;
+
+// ---------- Navigation ----------
+
+/**
+ * Retour à l'écran précédent de l'app, qui retrouve son état (onglet et filtres dans l'URL, scroll restauré par
+ * AppShell). Sans écran précédent dans l'app (lien direct, PWA rouverte), on va sur `fallback` au lieu de quitter
+ * l'app : `history.length` compte aussi les pages visitées avant elle, d'où l'index posé par le routeur.
+ */
+export function useGoBack(fallback: string): () => void {
+  const navigate = useNavigate();
+  return () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx;
+    if (typeof idx === 'number' && idx > 0) navigate(-1);
+    else navigate(fallback, { replace: true });
+  };
+}
+
+/** Bouton retour commun : rond, en haut à gauche, 48px. */
+export function BackButton({ fallback }: { fallback: string }) {
+  const goBack = useGoBack(fallback);
+  return (
+    <button type="button" className="btn icon md back" aria-label="Retour" onClick={goBack}>
+      <ArrowLeft size={20} aria-hidden />
+    </button>
+  );
+}
 
 // ---------- Structure de page ----------
 
@@ -13,28 +40,25 @@ export function Page(props: {
   title: string;
   subtitle?: ReactNode;
   actions?: ReactNode;
-  /** Route de retour ; affiche une flèche de retour. */
+  /** Écran de repli du bouton retour ; affiche une flèche de retour. */
   back?: string;
+  /**
+   * `mobile` : retour affiché seulement sur mobile, pour les sections rangées derrière l'onglet Profil, qui ont
+   * leur propre entrée dans la barre latérale sur ordinateur.
+   */
+  backOn?: 'always' | 'mobile';
   children: ReactNode;
 }) {
-  const navigate = useNavigate();
+  const isDesktop = useIsDesktop();
   useEffect(() => {
     document.title = `${props.title} · KORVYXA`;
   }, [props.title]);
+  const showBack = props.back && !(props.backOn === 'mobile' && isDesktop);
   return (
     <div className="page">
       <header className="page-header">
         <div className="row tight grow">
-          {props.back && (
-            <button
-              type="button"
-              className="btn icon md back"
-              aria-label="Retour"
-              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(props.back!))}
-            >
-              <ArrowLeft size={20} aria-hidden />
-            </button>
-          )}
+          {showBack && <BackButton fallback={props.back!} />}
           <div className="grow">
             <h1 tabIndex={-1}>{props.title}</h1>
             {props.subtitle && <p className="page-sub">{props.subtitle}</p>}
