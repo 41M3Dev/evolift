@@ -18,6 +18,12 @@ type Item = LocalRow<'template_exercises'>;
 
 /** Photo de la séance : à déposer dans client/public/images/. Sans fichier, l'emplacement reste neutre. */
 const SESSION_PHOTO = '/images/seance.jpg';
+/**
+ * Zone « Consignes » du formulaire d'exercice d'une séance type. Masquée pour l'instant : passer à `true` pour la
+ * réafficher. Le champ `notes` reste dans les données et n'est jamais effacé (le formulaire repart de la ligne
+ * existante), et les consignes déjà saisies restent visibles pendant la séance.
+ */
+const SHOW_EXERCISE_INSTRUCTIONS = false;
 /** Temps moyen d'une série de travail, pour l'estimation de durée affichée. */
 const SET_SECONDS = 45;
 
@@ -212,7 +218,8 @@ export default function TemplatePage() {
               { name: 'targetWeightKg', label: 'Charge de départ', type: 'number', unit: 'kg', hint: 'Remplacée par votre dernière charge si l’exercice a déjà été fait.' },
               { name: 'targetDurationSec', label: 'Durée visée', type: 'duration' },
               { name: 'restSec', label: 'Repos', type: 'duration' },
-              { name: 'notes', label: 'Consignes', type: 'textarea' },
+              // Masquées pour l'instant (voir SHOW_EXERCISE_INSTRUCTIONS) : la valeur existante est conservée à l'enregistrement.
+              { name: 'notes', label: 'Consignes', type: 'textarea', visible: () => SHOW_EXERCISE_INSTRUCTIONS },
             ]}
             initial={{ ...editingItem }}
             onCancel={() => setEditingItem(null)}
