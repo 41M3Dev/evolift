@@ -160,6 +160,7 @@
   font-size: var(--fs-label);
   color: var(--text-2);
   margin-top: 2px;
+  overflow-wrap: anywhere;
 }
 a.card,
 button.card {
@@ -235,6 +236,9 @@ a.tile:hover {
   align-items: flex-start;
   line-height: 1.35;
   gap: 6px;
+  /* Texte agrandi sur petit écran : coupure à la syllabe plutôt que débordement de la carte. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
   font-size: var(--fs-label);
   font-weight: 500;
   color: var(--text-2);
@@ -267,6 +271,8 @@ a.tile:hover {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   font-size: var(--fs-small);
   color: var(--text-2);
   min-height: 18px;
@@ -522,26 +528,21 @@ button.list-item:hover {
   flex: 1;
   min-width: 0;
 }
+/* Titre et détail affichés en entier (plus de coupure après deux lignes) : un nom d'exercice ou de séance
+   long passe simplement à la ligne. */
 .list-item-title {
-  display: -webkit-box;
+  display: block;
   font-weight: 600;
   line-height: 1.3;
-  overflow: hidden;
-  overflow-wrap: break-word;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 .list-item-sub {
-  display: -webkit-box;
+  display: block;
   margin-top: 2px;
   font-size: var(--fs-label);
   line-height: 1.35;
   color: var(--text-2);
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 .list-item-end {
   flex: none;
@@ -1319,13 +1320,20 @@ button.list-item:hover {
 .kv:last-child {
   border-bottom: 0;
 }
+/* Le libellé garde au moins la largeur d'un mot court (« E-mail » n'est plus coupé au tiret) ; une valeur longue
+   (adresse e-mail) passe à la ligne au lieu de sortir de l'écran. */
 .kv > span:first-child {
+  min-width: 5.5em;
   color: var(--text-2);
 }
 .kv > :last-child {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+.kv > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .menu-grid {

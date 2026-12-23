@@ -217,7 +217,9 @@ button {
   padding-block: 10px;
   text-align: center;
   text-wrap: balance;
-  overflow-wrap: break-word;
+  /* Un mot plus large que le bouton (texte système agrandi) est coupé à la syllabe, jamais rogné. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
   transition:
     background var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
