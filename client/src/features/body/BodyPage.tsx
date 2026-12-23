@@ -470,6 +470,8 @@ export default function BodyPage() {
   return (
     <Page
       title="Corps"
+      back="/profil"
+      backOn="mobile"
       subtitle="Poids, composition corporelle, mensurations et photos"
       actions={
         <button type="button" className="btn primary" onClick={() => setEditing('new')}>

@@ -311,6 +311,8 @@ export default function GoalsPage() {
   return (
     <Page
       title="Objectifs"
+      back="/profil"
+      backOn="mobile"
       subtitle="Plusieurs objectifs peuvent être suivis en parallèle"
       actions={
         <button type="button" className="btn primary" onClick={() => setEditing('new')}>

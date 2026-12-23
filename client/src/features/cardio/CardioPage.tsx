@@ -414,6 +414,8 @@ export default function CardioPage() {
   return (
     <Page
       title="Cardio"
+      back="/profil"
+      backOn="mobile"
       subtitle="Course, vélo, rameur, marche… et préparation d’événements"
       actions={
         <button type="button" className="btn primary" onClick={() => setEditing('new')}>

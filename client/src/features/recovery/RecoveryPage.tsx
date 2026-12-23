@@ -279,6 +279,8 @@ export default function RecoveryPage() {
   return (
     <Page
       title="Récupération"
+      back="/profil"
+      backOn="mobile"
       subtitle="Sommeil, énergie, fatigue et courbatures"
       actions={
         <button type="button" className="btn primary" onClick={() => setEditing('new')}>

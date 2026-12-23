@@ -27,7 +27,7 @@ import {
 } from '@korvyxa/shared';
 import { EntityForm } from '../../components/EntityForm.tsx';
 import { useConfirm, useToast } from '../../components/Toast.tsx';
-import { Card, DurationInput, Empty, Loading, NumberInput, Page, Sheet, StatGroup } from '../../components/ui.tsx';
+import { BackButton, Card, DurationInput, Empty, Loading, NumberInput, Page, Sheet, StatGroup } from '../../components/ui.tsx';
 import type { LocalRow } from '../../db/db.ts';
 import { useRow, useSettings, useTraining } from '../../db/hooks.ts';
 import { patchRow, removeRow, saveRow } from '../../db/repo.ts';
@@ -554,18 +554,20 @@ export default function WorkoutPage() {
   if (inProgress) {
     return (
       <div className="page workout-live">
+        {/* Retour : la séance reste en cours (enregistrée au fil de l'eau) et se reprend depuis l'accueil ou Musculation. */}
         <header className="workout-header">
-          <button type="button" className="btn icon md" aria-label="Menu de la séance" onClick={() => setMenuOpen(true)}>
-            <Menu size={20} aria-hidden />
-          </button>
-          <div className="grow workout-title">
+          <BackButton fallback="/entrainement" />
+          <div className="workout-title">
             <h1 tabIndex={-1}>{workout.name}</h1>
             <p className="workout-meta num">
               <ElapsedClock startedAt={workout.startedAt} />
               <span aria-label={`${progress} % des séries validées`}>{progress} %</span>
             </p>
           </div>
-          <button type="button" className="btn primary sm" aria-label="Terminer la séance" onClick={() => setFinishing(true)}>
+          <button type="button" className="btn icon md workout-menu" aria-label="Menu de la séance" onClick={() => setMenuOpen(true)}>
+            <Menu size={20} aria-hidden />
+          </button>
+          <button type="button" className="btn primary sm workout-finish" aria-label="Terminer la séance" onClick={() => setFinishing(true)}>
             Terminer
           </button>
         </header>

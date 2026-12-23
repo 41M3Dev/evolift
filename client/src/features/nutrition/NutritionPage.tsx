@@ -601,7 +601,7 @@ export default function NutritionPage() {
   const [tab, setTab] = useTabParam(TABS);
   const [date, setDate] = useState(today());
   return (
-    <Page title="Nutrition" subtitle="Calories, macronutriments et hydratation">
+    <Page back="/profil" backOn="mobile" title="Nutrition" subtitle="Calories, macronutriments et hydratation">
       <div className="tabs" role="tablist" aria-label="Sections nutrition">
         {TABS.map((t) => (
           <button key={t.value} type="button" role="tab" className="tab" aria-selected={tab === t.value} onClick={() => setTab(t.value)}>

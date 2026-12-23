@@ -1894,24 +1894,41 @@ button.list-item:hover {
 body.solid-screen::before {
   background: var(--bg-solid);
 }
+/* Petit écran : retour à gauche et actions à droite sur la première ligne, nom de séance en entier dessous.
+   À partir de 600px, tout tient sur une ligne. */
 .workout-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'back . menu finish'
+    'title title title title';
   align-items: center;
-  gap: var(--space-3);
+  column-gap: var(--space-2);
+  row-gap: var(--space-3);
+}
+.workout-header > .back {
+  grid-area: back;
+}
+.workout-menu {
+  grid-area: menu;
+}
+.workout-finish {
+  grid-area: finish;
 }
 .workout-title {
-  flex: 1;
+  grid-area: title;
   min-width: 0;
 }
-/* Nom de séance sur deux lignes au plus, plutôt qu'une ellipse après deux mots. */
+@media (min-width: 600px) {
+  .workout-header {
+    grid-template-areas: 'back title menu finish';
+    column-gap: var(--space-3);
+  }
+}
 .workout-title h1 {
-  display: -webkit-box;
   font-size: 1.125rem;
   line-height: 1.25;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  overflow-wrap: break-word;
 }
 .workout-meta {
   display: flex;

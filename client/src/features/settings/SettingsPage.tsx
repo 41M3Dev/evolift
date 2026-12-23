@@ -284,7 +284,7 @@ function PreferencesCard() {
 
 export default function SettingsPage() {
   return (
-    <Page title="Réglages">
+    <Page back="/profil" backOn="mobile" title="Réglages">
       <div className="grid wide" style={{ alignItems: 'start' }}>
         <div className="stack">
           <PreferencesCard />
