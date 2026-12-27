@@ -21,6 +21,7 @@ import { useAuth } from '../auth/AuthContext.tsx';
 import { useSync, type SyncView } from '../db/hooks.ts';
 import { ApiError } from '../sync/api.ts';
 import { RestBar, useRestTimer } from './RestBar.tsx';
+import { ensurePersistentStorage } from '../lib/storage.ts';
 import { useToast } from './Toast.tsx';
 import { Field, Sheet, type Icon } from './ui.tsx';
 
@@ -318,6 +319,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [sync.online, toast]);
 
   useScrollRestoration(mainRef);
+
+  // Demander une fois au navigateur de ne pas purger la base locale (saisies hors ligne comprises).
+  useEffect(() => {
+    void ensurePersistentStorage();
+  }, []);
 
   // Sur mobile, la séance en cours est un écran immersif : pas de barre flottante, la barre de repos prend le bas.
   // Sur ordinateur, la barre latérale reste affichée.

@@ -4,7 +4,7 @@
 import { TABLES, TABLE_NAMES, isTableName, tableDef, type TableName } from '@korvyxa/shared';
 import type { AnyRow } from '../db/db.ts';
 import { parseCsv, toCsv } from '../lib/csv.ts';
-import { newId } from '../lib/id.ts';
+import { newId, uuidV5 } from '../lib/id.ts';
 
 export const BACKUP_FORMAT = 1;
 
@@ -78,13 +78,20 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
  * Transforme une sauvegarde en lignes prêtes à être enregistrées.
  *
- * - `mode: 'merge'` conserve les identifiants des lignes qui existent déjà sur cet appareil (elles sont
- *   mises à jour sur place, par ex. en restaurant sa propre sauvegarde) et attribue de nouveaux identifiants aux autres,
- *   pour qu'importer la sauvegarde de quelqu'un d'autre n'entre jamais en collision avec des lignes d'un autre compte.
+ * - Les lignes qui existent déjà sur cet appareil gardent leur identifiant : elles sont mises à jour sur place
+ *   (restauration de sa propre sauvegarde).
+ * - Les autres reçoivent un identifiant dérivé de façon déterministe (UUID v5) de `scope` (le compte), de la table et
+ *   de l'identifiant d'origine : réimporter le même fichier redonne les mêmes identifiants, donc met à jour au lieu
+ *   de dupliquer, et deux comptes qui importent le même fichier n'entrent jamais en collision (les identifiants sont
+ *   uniques sur tout le serveur). Une ligne sans identifiant valide (CSV sans colonne id) reçoit un identifiant aléatoire.
  * - Les références entre lignes suivent les nouveaux identifiants ; une référence vers une ligne absente de la
  *   sauvegarde est vidée si elle est facultative, sinon la ligne est ignorée.
  */
-export function planImport(backup: Backup, existingIds: (table: TableName) => Set<string>): ImportPlan {
+export async function planImport(
+  backup: Backup,
+  existingIds: (table: TableName) => Set<string>,
+  scope = 'local',
+): Promise<ImportPlan> {
   const plan: ImportPlan = { rows: [], settings: null, skipped: [], counts: {} };
   const idMap = new Map<string, string>();
   const kept = new Map<TableName, Set<string>>();
@@ -95,8 +102,9 @@ export function planImport(backup: Backup, existingIds: (table: TableName) => Se
     const existing = existingIds(table);
     const ids = new Set<string>();
     for (const raw of backup.tables[table] ?? []) {
-      const id = typeof raw.id === 'string' && UUID.test(raw.id) ? raw.id : null;
-      const finalId = id && existing.has(id) ? id : newId();
+      const id = typeof raw.id === 'string' && UUID.test(raw.id) ? raw.id.toLowerCase() : null;
+      // Sans Web Crypto (page servie en HTTP hors localhost), repli sur un identifiant aléatoire.
+      const finalId = id ? (existing.has(id) ? id : ((await uuidV5(`${scope}:${table}:${id}`)) ?? newId())) : newId();
       if (id) idMap.set(`${table}:${id}`, finalId);
       ids.add(finalId);
     }
@@ -120,12 +128,12 @@ export function planImport(backup: Backup, existingIds: (table: TableName) => Se
     const done = new Set<string>();
     for (const raw of rows) {
       const { id: rawId, createdAt: _c, updatedAt: _u, ...data } = raw;
-      const finalId = typeof rawId === 'string' ? idMap.get(`${table}:${rawId}`) : undefined;
+      const finalId = typeof rawId === 'string' ? idMap.get(`${table}:${rawId.toLowerCase()}`) : undefined;
       let skip: string | null = null;
       for (const ref of def.parents) {
         const value = data[ref.field];
         if (value == null) continue;
-        const mapped = idMap.get(`${ref.table}:${String(value)}`);
+        const mapped = idMap.get(`${ref.table}:${String(value).toLowerCase()}`);
         const parentImported = mapped && imported.get(ref.table)?.has(mapped);
         if (parentImported) data[ref.field] = mapped;
         else if (ref.onDelete === 'set_null') data[ref.field] = null;

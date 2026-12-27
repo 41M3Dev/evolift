@@ -8,9 +8,6 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
 
-// Demander au navigateur de ne pas évincer la base locale en cas de manque d'espace de stockage.
-void navigator.storage?.persist?.().catch(() => {});
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>

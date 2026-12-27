@@ -9,7 +9,7 @@ import {
   type WorkoutCategory,
 } from '@korvyxa/shared';
 import { EntityForm } from '../../components/EntityForm.tsx';
-import { Card, Chips, Delta, Empty, Loading, Page, Sheet, useSessionState, useTabParam } from '../../components/ui.tsx';
+import { Card, Chips, Delta, Empty, Field, Loading, Page, Sheet, useSessionState, useTabParam } from '../../components/ui.tsx';
 import type { LocalRow } from '../../db/db.ts';
 import { useRows, useTraining } from '../../db/hooks.ts';
 import { saveRow } from '../../db/repo.ts';
@@ -206,16 +206,62 @@ function CompareSheet({ open, onClose, index }: { open: boolean; onClose: () => 
   );
 }
 
+/**
+ * Filtre « Programme » de l'historique : une séance est rattachée à sa séance type (`templateId`), elle-même rangée
+ * dans un programme. Valeurs : `all`, `program:<id>`, `loose` (séance type hors programme), `none` (sans modèle).
+ */
+type ProgramFilter = 'all' | 'loose' | 'none' | `program:${string}`;
+
+function programFilterOf(
+  workout: LocalRow<'workouts'>,
+  templateProgram: Map<string, string | null>,
+  programIds: Set<string>,
+): Exclude<ProgramFilter, 'all'> {
+  // Séance type supprimée depuis : la séance n'a plus de modèle.
+  if (!workout.templateId || !templateProgram.has(workout.templateId)) return 'none';
+  const programId = templateProgram.get(workout.templateId);
+  return programId && programIds.has(programId) ? `program:${programId}` : 'loose';
+}
+
 function HistoryTab({ index }: { index: TrainingIndex }) {
   const [category, setCategory] = useSessionState<'all' | WorkoutCategory>('musculation.historique.categorie', 'all');
   const [query, setQuery] = useSessionState('musculation.historique.recherche', '');
+  const [storedProgram, setProgram] = useSessionState<ProgramFilter>('musculation.historique.programme', 'all');
+  const programs = useRows('programs');
+  const templates = useRows('workout_templates');
   const [limit, setLimit] = useState(30);
   const [comparing, setComparing] = useState(false);
   const inProgress = [...index.workoutById.values()].filter((w) => w.status === 'in_progress');
   const q = query.trim().toLowerCase();
+
+  const programIds = new Set((programs ?? []).map((p) => p.id));
+  const templateProgram = new Map((templates ?? []).map((t) => [t.id, t.programId ?? null] as const));
+  const hasLoose = (templates ?? []).some((t) => !t.programId || !programIds.has(t.programId));
+  const programOptions: Array<{ value: ProgramFilter; label: string }> = [
+    { value: 'all', label: 'Tous les programmes' },
+    ...[...(programs ?? [])]
+      .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+      .map((p) => ({ value: `program:${p.id}` as ProgramFilter, label: p.name })),
+    ...(hasLoose ? [{ value: 'loose' as ProgramFilter, label: 'Séances types hors programme' }] : []),
+    { value: 'none', label: 'Sans modèle' },
+  ];
+  // Programme supprimé depuis la dernière visite : retour à « Tous ».
+  const program = programs && templates && !programOptions.some((o) => o.value === storedProgram) ? 'all' : storedProgram;
+  const filtersActive = category !== 'all' || q !== '' || program !== 'all';
+  const resetFilters = () => {
+    setCategory('all');
+    setQuery('');
+    setProgram('all');
+  };
+
   const list = [...index.completed]
     .reverse()
-    .filter((w) => (category === 'all' || w.category === category) && (!q || w.name.toLowerCase().includes(q) || w.notes.toLowerCase().includes(q)));
+    .filter(
+      (w) =>
+        (category === 'all' || w.category === category) &&
+        (program === 'all' || programFilterOf(w, templateProgram, programIds) === program) &&
+        (!q || w.name.toLowerCase().includes(q) || w.notes.toLowerCase().includes(q)),
+    );
 
   return (
     <div className="stack">
@@ -244,9 +290,37 @@ function HistoryTab({ index }: { index: TrainingIndex }) {
         value={category}
         onChange={(v) => setCategory(v as 'all' | WorkoutCategory)}
       />
+      <div className="row tight history-program">
+        <Field label="Programme" className="grow">
+          {({ id }) => (
+            <select id={id} className="select" value={program} onChange={(e) => setProgram(e.target.value as ProgramFilter)}>
+              {programOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        {filtersActive && (
+          <button type="button" className="btn ghost" onClick={resetFilters}>
+            Réinitialiser
+          </button>
+        )}
+      </div>
       {list.length === 0 ? (
-        <Empty icon={Dumbbell} title={index.completed.length ? 'Aucune séance ne correspond' : 'Aucune séance enregistrée'}>
-          {index.completed.length ? 'Modifiez la recherche ou le filtre.' : 'Démarrez votre première séance avec le bouton ci-dessus.'}
+        <Empty
+          icon={Dumbbell}
+          title={index.completed.length ? 'Aucune séance ne correspond' : 'Aucune séance enregistrée'}
+          action={
+            index.completed.length > 0 && filtersActive ? (
+              <button type="button" className="btn subtle" onClick={resetFilters}>
+                Réinitialiser les filtres
+              </button>
+            ) : undefined
+          }
+        >
+          {index.completed.length ? 'Modifiez la recherche ou les filtres.' : 'Démarrez votre première séance avec le bouton ci-dessus.'}
         </Empty>
       ) : (
         <div className="card flush">

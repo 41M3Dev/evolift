@@ -480,6 +480,39 @@ export function trainingSummary(index: TrainingIndex, period: Period): TrainingS
 }
 
 /** Dernière entrée terminée d'un exercice avant une séance donnée (pour les indications « la dernière fois »). */
+/** Champs saisis sur une série, selon le mode de suivi de l'exercice. */
+export type SetValueField = 'weightKg' | 'reps' | 'durationSec' | 'distanceM';
+
+/** Une série contient au moins une valeur saisie (répétitions, charge, durée ou distance). */
+export function isSetFilled(set: WorkoutSet): boolean {
+  return set.reps != null || set.weightKg != null || set.durationSec != null || set.distanceM != null;
+}
+
+/**
+ * Valeurs récentes d'un champ pour un exercice, proposées en un tap pendant la saisie : séries de travail (validées,
+ * hors échauffement) des séances terminées avant `before`, de la plus récente à la plus ancienne (dernière série
+ * d'abord dans une séance), sans doublons ni valeurs nulles, au plus `limit`.
+ */
+export function recentValues(
+  index: TrainingIndex,
+  exerciseId: string,
+  field: SetValueField,
+  before?: Workout,
+  limit = 3,
+): number[] {
+  const history = index.byExercise.get(exerciseId) ?? [];
+  const out: number[] = [];
+  for (let i = history.length - 1; i >= 0 && out.length < limit; i -= 1) {
+    const entry = history[i]!;
+    if (before && (entry.workout.id === before.id || chronological(entry.workout, before) > 0)) continue;
+    for (let j = entry.workSets.length - 1; j >= 0 && out.length < limit; j -= 1) {
+      const value = entry.workSets[j]![field];
+      if (value != null && Number.isFinite(value) && value > 0 && !out.includes(value)) out.push(value);
+    }
+  }
+  return out;
+}
+
 export function previousEntry(index: TrainingIndex, exerciseId: string, before: Workout): SessionEntry | null {
   const history = index.byExercise.get(exerciseId) ?? [];
   for (let i = history.length - 1; i >= 0; i -= 1) {
