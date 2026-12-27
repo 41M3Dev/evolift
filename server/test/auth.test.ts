@@ -180,14 +180,14 @@ describe('authentification', () => {
   });
 
   it("refuse l'inscription quand elle est désactivée", async () => {
-    const closed = await setup({ allowRegistration: false });
+    ctx.config.allowRegistration = false;
     try {
-      const res = await client(closed.app)
+      const res = await client(ctx.app)
         .post('/api/auth/register')
         .send({ email: 'ferme@example.test', password: 'correct-horse-battery', displayName: 'X' });
       assert.equal(res.status, 403);
     } finally {
-      await closed.db.destroy();
+      ctx.config.allowRegistration = true;
     }
   });
 });

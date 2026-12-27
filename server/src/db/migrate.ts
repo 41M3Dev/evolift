@@ -1,9 +1,7 @@
 // CLI : `node src/db/migrate.ts` (dernière version) ou `node src/db/migrate.ts rollback`.
-import { loadConfig } from '../config.ts';
-import { createDb } from './knex.ts';
+import db from '../config/database.ts';
 import { migrationSource } from './migrations/index.ts';
 
-const db = createDb(loadConfig().databaseUrl, 2);
 try {
   const command = process.argv[2] ?? 'latest';
   if (command === 'rollback') {
