@@ -84,7 +84,7 @@ Aucune donnée fictive n'est présentée : un indicateur sans donnée affiche «
 ┌────────────────────────── Serveur ───────▼────────────────────────┐
 │ Express : helmet (CSP), rate limit, CSRF, sessions httpOnly        │
 │ Moteur de synchro : validation Zod, propriété, versions, cascades  │
-│ PostgreSQL : 19 tables utilisateur + users + sessions              │
+│ PostgreSQL : 19 tables utilisateur + users, sessions, catalogue    │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -105,6 +105,15 @@ Aucune donnée fictive n'est présentée : un indicateur sans donnée affiche «
 - Le pull reçoit les changements par pages, dans l'ordre de séquence, et n'écrase jamais une ligne qui a encore une
   modification locale en attente.
 - Les envois sont idempotents : renvoyer un lot dont la réponse a été perdue ne crée pas de faux conflit.
+
+### Catalogue d'exercices
+
+La table `exercise_catalog` est commune à tous les comptes, en lecture seule et **hors synchronisation** : elle est
+distincte de la bibliothèque `exercises` de chaque utilisateur. Elle est remplie à chaque démarrage, après les
+migrations, depuis `server/src/data/exercises.json`
+([free-exercise-db](https://github.com/yuhonas/free-exercise-db), domaine public, sans les images). L'import est
+rejouable. Les noms français (`name_fr`) viennent de `exercises.fr.json`, version traduite reliée par l'`id` : ils ne
+sont remplis que s'ils sont vides en base, jamais écrasés. L'application ne l'utilise pas encore.
 
 ### Isolation des données
 
@@ -182,7 +191,7 @@ L'installation requiert HTTPS (sauf sur `localhost`).
 
 | Commande | Contenu | Résultat lors de la livraison |
 | --- | --- | --- |
-| `npm test -w server` | 28 tests d'intégration API contre une **vraie base PostgreSQL** `<base>_test` : authentification, cookies, CSRF, sessions, mot de passe, export, suppression du compte, synchronisation (conflits, idempotence, cascades, restrictions, pagination, isolation entre comptes, injection de nom de table). | 28/28 ✔ |
+| `npm test -w server` | 33 tests d'intégration API contre une **vraie base PostgreSQL** `<base>_test` : authentification, cookies, CSRF, sessions, mot de passe, export, suppression du compte, synchronisation (conflits, idempotence, cascades, restrictions, pagination, isolation entre comptes, injection de nom de table), catalogue d'exercices (import rejouable, filtres, accès). | 33/33 ✔ |
 | `npm test -w client` | 36 tests unitaires : calculs (1RM, records, tendances, composition, allure, moyennes nutritionnelles, objectifs, régularité, corrélations), CSV, sauvegarde/restauration, **moteur de synchronisation** (file hors ligne, fusion, conflits, résolution, cascades, validation). | 36/36 ✔ |
 | `npm run test:e2e` | 4 scénarios Playwright (Chromium, profil Pixel 7) sur le **build de production avec service worker** et une base `<base>_e2e` recréée à chaque lancement. | 4/4 ✔ |
 | `npm run typecheck` | Vérification TypeScript des trois paquets. | ✔ |
@@ -315,12 +324,13 @@ Ce qui n'est pas fait, ou fait avec un compromis assumé :
 │   ├── src/
 │   │   ├── index.ts        Point d'entrée (migrations puis démarrage), app.ts configure Express
 │   │   ├── config/         Variables d'environnement, connexion Knex
-│   │   ├── routes/         /api/auth, /api/sync, /api/v1/:table
+│   │   ├── routes/         /api/auth, /api/sync, /api/catalog, /api/v1/:table
 │   │   ├── middlewares/    Authentification, CSRF, limitation de débit, validation, erreurs
 │   │   │   └── validators/ Règles de validation par ressource (Zod)
 │   │   ├── controllers/    Traitement des requêtes par ressource
 │   │   ├── models/         Accès aux données (héritent de BaseModel)
-│   │   ├── services/       Moteur de synchronisation
+│   │   ├── services/       Moteur de synchronisation, import du catalogue d'exercices
+│   │   ├── data/           Catalogue d'exercices source (JSON, anglais et français)
 │   │   ├── utils/          Hachage des mots de passe
 │   │   └── db/             Migrations et leur exécuteur
 │   └── test/               Tests d'intégration (PostgreSQL réel)
@@ -353,6 +363,8 @@ Toutes les routes (sauf `health`, `register`, `login`) exigent une session.
 | `GET` | `/api/auth/export` | Export JSON de toutes les données (depuis le serveur). |
 | `DELETE` | `/api/auth/account` | Suppression du compte (mot de passe requis). |
 | `POST` / `GET` | `/api/sync/push` · `/api/sync/pull?since=` | Synchronisation. |
+| `GET` | `/api/catalog?q=&muscle=&equipment=&limit=&offset=` | Catalogue d'exercices (recherche dans les noms français et anglais, `limit` ≤ 1000, réponse avec `total`). |
+| `GET` | `/api/catalog/:id` | Détail d'un exercice du catalogue. |
 | `GET` | `/api/v1/:table?from=&to=&limit=&offset=` | Liste (filtrage par date). |
 | `GET` / `PUT` / `DELETE` | `/api/v1/:table/:id` | Lecture, création/remplacement (`baseVersion` optionnel), suppression. |
 
