@@ -19,18 +19,21 @@ export function toCsv(columns: string[], rows: Array<Record<string, unknown>>): 
   return `﻿${lines.join('\r\n')}\r\n`;
 }
 
-/** Analyse un texte CSV (séparé par « ; » ou « , », cellules entre guillemets prises en charge) en enregistrements indexés par en-tête. */
-export function parseCsv(text: string): Array<Record<string, string>> {
+/** Analyse un texte CSV (séparé par « ; » ou « , », cellules entre guillemets prises en charge), avec le numéro de ligne dans le fichier. */
+export function parseCsvLines(text: string): { header: string[]; lines: Array<{ line: number; cells: string[] }> } {
   const input = text.replace(/^﻿/, '');
   const firstLine = input.slice(0, input.search(/\r?\n|$/));
   const separator = (firstLine.match(/;/g)?.length ?? 0) >= (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
 
-  const rows: string[][] = [];
+  const rows: Array<{ line: number; cells: string[] }> = [];
   let row: string[] = [];
   let value = '';
   let quoted = false;
+  let line = 1;
+  let rowLine = 1;
   for (let i = 0; i < input.length; i += 1) {
     const ch = input[i]!;
+    if (ch === '\n' || (ch === '\r' && input[i + 1] !== '\n')) line += 1;
     if (quoted) {
       if (ch === '"' && input[i + 1] === '"') {
         value += '"';
@@ -42,22 +45,30 @@ export function parseCsv(text: string): Array<Record<string, string>> {
       row.push(value);
       value = '';
     } else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && input[i + 1] === '\n') i += 1;
+      if (ch === '\r' && input[i + 1] === '\n') {
+        i += 1;
+        line += 1;
+      }
       row.push(value);
-      rows.push(row);
+      rows.push({ line: rowLine, cells: row });
+      rowLine = line;
       row = [];
       value = '';
     } else value += ch;
   }
   if (value !== '' || row.length) {
     row.push(value);
-    rows.push(row);
+    rows.push({ line: rowLine, cells: row });
   }
 
-  const [header, ...body] = rows.filter((r) => r.some((c) => c.trim() !== ''));
-  if (!header) return [];
-  const keys = header.map((h) => h.trim());
-  return body.map((cells) => Object.fromEntries(keys.map((key, i) => [key, (cells[i] ?? '').trim()])));
+  const [header, ...lines] = rows.filter((r) => r.cells.some((c) => c.trim() !== ''));
+  return { header: header?.cells.map((h) => h.trim()) ?? [], lines };
+}
+
+/** Enregistrements d'un texte CSV, indexés par en-tête. */
+export function parseCsv(text: string): Array<Record<string, string>> {
+  const { header: keys, lines } = parseCsvLines(text);
+  return lines.map(({ cells }) => Object.fromEntries(keys.map((key, i) => [key, (cells[i] ?? '').trim()])));
 }
 
 export function downloadFile(name: string, content: BlobPart, type: string): void {
