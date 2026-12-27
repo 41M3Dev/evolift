@@ -6,6 +6,7 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ChevronDown,
   ChevronRight,
   Copy,
   EllipsisVertical,
@@ -15,6 +16,7 @@ import {
   Pencil,
   Plus,
   Save,
+  Timer,
   Trash2,
   Trophy,
   Zap,
@@ -44,7 +46,7 @@ import {
 } from '../../domain/training.ts';
 import { formatRelativeDay } from '../../lib/dates.ts';
 import { formatClock, formatNumber, formatVolume } from '../../lib/format.ts';
-import { restTimer } from '../../lib/restTimer.ts';
+import { restChoices, restTimer } from '../../lib/restTimer.ts';
 import { addExerciseToWorkout, addSet, countUncheckedFilled, duplicateWorkout, finishWorkout, moveExercise, saveAsTemplate } from './actions.ts';
 import { ExercisePicker } from './ExercisePicker.tsx';
 
@@ -196,6 +198,59 @@ function SetRow(props: {
   );
 }
 
+const REST_PRESETS = [30, 60, 90, 120, 180];
+const REST_MAX = 3600;
+
+/** Repos entre deux séries : une ligne avec le temps et « Lancer » ; toucher le temps déplie les choix. */
+function RestRow(props: {
+  /** Numéro de la série qui précède le repos. */
+  after: number;
+  restSec: number;
+  /** Temps choisi pour cet intervalle ; null tant que le temps par défaut s'applique. */
+  chosen: number | null;
+  onChoose: (seconds: number | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const label = `Repos après la série ${props.after}`;
+  return (
+    <div className="rest-row" role="group" aria-label={label}>
+      <button type="button" className="btn subtle sm rest-choice" aria-expanded={open} aria-label={`${label} : ${formatClock(props.restSec)}, modifier`} onClick={() => setOpen(!open)}>
+        <Timer size={16} aria-hidden />
+        Repos {formatClock(props.restSec)}
+        <ChevronDown size={16} aria-hidden />
+      </button>
+      <button
+        type="button"
+        className="btn sm"
+        aria-label={`Lancer le repos après la série ${props.after}`}
+        disabled={props.restSec <= 0}
+        onClick={() => {
+          restTimer.start(props.restSec);
+          setOpen(false);
+        }}
+      >
+        Lancer
+      </button>
+      {open && (
+        <div className="rest-options">
+          {REST_PRESETS.map((seconds) => (
+            <button key={seconds} type="button" className="chip recent-chip" aria-pressed={props.restSec === seconds} onClick={() => props.onChoose(seconds)}>
+              {formatClock(seconds)}
+            </button>
+          ))}
+          <DurationInput
+            className="set-input"
+            value={props.chosen}
+            onChange={(v) => (v == null || v <= REST_MAX) && props.onChoose(v)}
+            placeholder={formatClock(props.restSec)}
+            ariaLabel={`${label} : autre durée`}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ExerciseBlock(props: {
   entry: SessionEntry;
   previous: SessionEntry | null;
@@ -204,6 +259,8 @@ function ExerciseBlock(props: {
   isLast: boolean;
   onMove: (direction: -1 | 1) => void;
   editable: boolean;
+  /** Séance en cours : lignes de repos entre les séries. */
+  inProgress: boolean;
   /** Exercice en cours de la séance : carte ambre et série active repérée. */
   live?: boolean;
   /** Valeurs récentes de l'exercice, par champ. */
@@ -218,6 +275,7 @@ function ExerciseBlock(props: {
   const columns = COLUMNS[mode];
   const metrics = entryMetrics(entry);
   const restSec = entry.item.restSec ?? props.defaultRest;
+  const [chosenRest, setChosenRest] = useState(restChoices.get);
   const prevSets = previous?.workSets ?? [];
   const currentSetId = props.live ? entry.sets.find((s) => !s.completed)?.id : undefined;
   // Pastilles de valeurs récentes : sous la prochaine série à faire de chaque exercice.
@@ -277,11 +335,19 @@ function ExerciseBlock(props: {
               mode={mode}
               previous={prevSets[i]}
               editable={props.editable}
-              restSec={restSec}
+              restSec={(i < entry.sets.length - 1 ? chosenRest[set.id] : undefined) ?? restSec}
               current={set.id === currentSetId}
               onMore={() => setSetMenuFor(set)}
             />
             {set.id === recentSetId && <RecentValues set={set} index={i} mode={mode} recent={props.recent} />}
+            {props.inProgress && i < entry.sets.length - 1 && (
+              <RestRow
+                after={i + 1}
+                restSec={chosenRest[set.id] ?? restSec}
+                chosen={chosenRest[set.id] ?? null}
+                onChoose={(seconds) => setChosenRest(restChoices.set(set.id, seconds))}
+              />
+            )}
           </div>
         ))}
         {entry.sets.length === 0 && <p className="small secondary">Aucune série.</p>}
@@ -508,6 +574,7 @@ export default function WorkoutPage() {
         isLast={i === entries.length - 1}
         onMove={(direction) => void moveExercise(entries, i, direction)}
         editable
+        inProgress={inProgress}
         live={inProgress && i === currentIndex}
         recent={Object.fromEntries(
           COLUMNS[entry.exercise.trackingMode].map(({ field }) => [field, recentValues(index, entry.exercise.id, field, workout)]),
