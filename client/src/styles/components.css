@@ -1122,6 +1122,27 @@ button.list-item:hover {
     padding-left: 0;
   }
 }
+/* Repos entre deux séries : une ligne compacte, les choix se déplient dessous. */
+.rest-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.rest-choice {
+  font-variant-numeric: tabular-nums;
+}
+.rest-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+}
+.rest-options .set-input {
+  width: 84px;
+  height: var(--tap);
+}
 /* Bouton de validation rond : vide, puis rempli en vert une fois validé (coche visible). */
 .set-check {
   display: grid;

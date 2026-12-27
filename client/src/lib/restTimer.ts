@@ -87,3 +87,34 @@ export const restTimer = {
     emit();
   },
 };
+
+const CHOICES_KEY = 'korvyxa.restChoices';
+
+/** Repos choisis pendant la séance : id de la série → secondes avant la série suivante. */
+export type RestChoices = Record<string, number>;
+
+function loadChoices(): RestChoices {
+  try {
+    return (JSON.parse(sessionStorage.getItem(CHOICES_KEY) ?? '{}') as RestChoices | null) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+let choices: RestChoices = typeof window === 'undefined' ? {} : loadChoices();
+
+/** Propres à l'appareil et à la session du navigateur : ni l'exercice ni les réglages ne sont modifiés. */
+export const restChoices = {
+  get: (): RestChoices => choices,
+  /** null : revenir au repos par défaut de l'exercice. */
+  set(setId: string, seconds: number | null): RestChoices {
+    const { [setId]: _previous, ...others } = choices;
+    choices = seconds == null ? others : { ...others, [setId]: seconds };
+    try {
+      sessionStorage.setItem(CHOICES_KEY, JSON.stringify(choices));
+    } catch {
+      // Stockage indisponible ou plein : les choix restent en mémoire.
+    }
+    return choices;
+  },
+};
