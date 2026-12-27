@@ -10,6 +10,7 @@ import csrf from './middlewares/csrf.ts';
 import { errorHandler, notFound } from './middlewares/errors.ts';
 import limiter from './middlewares/limiter.ts';
 import authRoutes from './routes/auth.ts';
+import catalogRoutes from './routes/catalog.ts';
 import resourceRoutes from './routes/resources.ts';
 import syncRoutes from './routes/sync.ts';
 
@@ -59,6 +60,7 @@ app.get('/api/health', async (_req, res) => {
 });
 app.use('/api/auth', authRoutes);
 app.use('/api/sync', syncRoutes);
+app.use('/api/catalog', catalogRoutes);
 app.use('/api/v1', resourceRoutes);
 app.use('/api', notFound);
 
