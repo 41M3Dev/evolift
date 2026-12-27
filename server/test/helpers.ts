@@ -3,10 +3,28 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { Express } from 'express';
-import { createApp } from '../src/app.ts';
-import { loadConfig, type Config } from '../src/config.ts';
-import { createDb, type Db } from '../src/db/knex.ts';
-import { migrationSource } from '../src/db/migrations/index.ts';
+import type { Db } from '../src/config/database.ts';
+import type { Config } from '../src/config/env.ts';
+
+function testDatabaseUrl(): { admin: string; test: string; name: string } {
+  const base = process.env.DATABASE_URL;
+  if (!base) throw new Error('DATABASE_URL est requis pour les tests.');
+  const url = new URL(base);
+  // TEST_DB_SUFFIX permet de lancer plusieurs fichiers de test en même temps, chacun sur sa base.
+  const name = `${url.pathname.replace(/^\//, '')}_test${process.env.TEST_DB_SUFFIX ?? ''}`;
+  const test = new URL(base);
+  test.pathname = `/${name}`;
+  return { admin: base, test: test.toString(), name };
+}
+
+// La configuration est lue à l'import : viser la base de test AVANT de charger l'application.
+const urls = testDatabaseUrl();
+process.env.NODE_ENV = 'test';
+process.env.DATABASE_URL = urls.test;
+const { default: config } = await import('../src/config/env.ts');
+const { default: db, createDb } = await import('../src/config/database.ts');
+const { default: app } = await import('../src/app.ts');
+const { migrationSource } = await import('../src/db/migrations/index.ts');
 
 export interface TestContext {
   db: Db;
@@ -14,18 +32,7 @@ export interface TestContext {
   config: Config;
 }
 
-function testDatabaseUrl(): { admin: string; test: string; name: string } {
-  const base = process.env.DATABASE_URL;
-  if (!base) throw new Error('DATABASE_URL est requis pour les tests.');
-  const url = new URL(base);
-  const name = `${url.pathname.replace(/^\//, '')}_test`;
-  const test = new URL(base);
-  test.pathname = `/${name}`;
-  return { admin: base, test: test.toString(), name };
-}
-
-export async function setup(overrides: Partial<Config> = {}): Promise<TestContext> {
-  const urls = testDatabaseUrl();
+export async function setup(): Promise<TestContext> {
   const admin = createDb(urls.admin, 1);
   try {
     const exists = await admin.raw('select 1 from pg_database where datname = ?', [urls.name]);
@@ -33,13 +40,8 @@ export async function setup(overrides: Partial<Config> = {}): Promise<TestContex
   } finally {
     await admin.destroy();
   }
-  const config: Config = {
-    ...loadConfig({ ...process.env, NODE_ENV: 'test', DATABASE_URL: urls.test }),
-    ...overrides,
-  };
-  const db = createDb(urls.test, 5);
   await db.migrate.latest({ migrationSource });
-  return { db, app: createApp(db, config), config };
+  return { db, app, config };
 }
 
 export async function reset(db: Db): Promise<void> {

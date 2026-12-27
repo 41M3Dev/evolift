@@ -15,7 +15,7 @@ import {
   type ServerRow,
   type TableName,
 } from '@korvyxa/shared';
-import type { Db } from '../db/knex.ts';
+import db from '../config/database.ts';
 
 /** Colonnes jsonb : node-postgres a besoin qu'elles soient sérialisées explicitement (sinon les tableaux deviendraient des tableaux PG). */
 const JSON_FIELDS: Partial<Record<TableName, string[]>> = {
@@ -206,7 +206,7 @@ async function applyDelete(trx: Knex, userId: string, m: Mutation, now: Date): P
  * mutation rejetée n'annule pas les autres. Les upserts sont appliqués parents d'abord, puis les suppressions
  * enfants d'abord ; les résultats reviennent dans l'ordre d'envoi du client.
  */
-export async function applyMutations(db: Db, userId: string, mutations: Mutation[]): Promise<MutationResult[]> {
+export async function applyMutations(userId: string, mutations: Mutation[]): Promise<MutationResult[]> {
   const order = mutations
     .map((mutation, index) => ({ mutation, index }))
     .sort((a, b) => {
@@ -248,7 +248,7 @@ export async function applyMutations(db: Db, userId: string, mutations: Mutation
 }
 
 /** Renvoie les modifications de l'utilisateur après `since`, dans l'ordre de séquence, une page à la fois. */
-export async function pullChanges(db: Db, userId: string, since: number, limit: number): Promise<PullResponse> {
+export async function pullChanges(userId: string, since: number, limit: number): Promise<PullResponse> {
   return db.transaction(async (trx) => {
     await trx.raw('select pg_advisory_xact_lock_shared(hashtextextended(?, 0))', [userId]);
 
@@ -284,7 +284,7 @@ export async function pullChanges(db: Db, userId: string, since: number, limit: 
 }
 
 /** Tout ce que possède l'utilisateur, directement depuis la base (portabilité des données). */
-export async function exportUserData(db: Db, userId: string): Promise<Record<TableName, ServerRow[]>> {
+export async function exportUserData(userId: string): Promise<Record<TableName, ServerRow[]>> {
   const out = {} as Record<TableName, ServerRow[]>;
   for (const table of TABLE_NAMES) {
     const rows = await db(table).where({ userId }).whereNull('deletedAt').orderBy('createdAt');

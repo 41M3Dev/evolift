@@ -313,10 +313,16 @@ Ce qui n'est pas fait, ou fait avec un compromis assumé :
 ├── shared/                 Schémas Zod, énumérations, registre des tables, bibliothèque d'exercices
 ├── server/
 │   ├── src/
-│   │   ├── db/             Knex, migrations, exécuteur de migrations
-│   │   ├── middleware/     Authentification, CSRF, erreurs
+│   │   ├── index.ts        Point d'entrée (migrations puis démarrage), app.ts configure Express
+│   │   ├── config/         Variables d'environnement, connexion Knex
 │   │   ├── routes/         /api/auth, /api/sync, /api/v1/:table
-│   │   └── services/       Mots de passe, sessions, moteur de synchronisation
+│   │   ├── middlewares/    Authentification, CSRF, limitation de débit, validation, erreurs
+│   │   │   └── validators/ Règles de validation par ressource (Zod)
+│   │   ├── controllers/    Traitement des requêtes par ressource
+│   │   ├── models/         Accès aux données (héritent de BaseModel)
+│   │   ├── services/       Moteur de synchronisation
+│   │   ├── utils/          Hachage des mots de passe
+│   │   └── db/             Migrations et leur exécuteur
 │   └── test/               Tests d'intégration (PostgreSQL réel)
 ├── client/
 │   ├── public/             Icônes PWA
